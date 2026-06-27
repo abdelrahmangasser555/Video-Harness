@@ -103,6 +103,8 @@ On the assembled video, produce a full transcript package:
 
 **Status:** implemented (`transcribe_video`, `generate_srt`, `save_transcript`, `detect_scene_segments`)
 
+**Status:** implemented (`clean_video`, pause/filler detection, `edited.mp4` output)
+
 ### Phase 3 — Clean edit (content edit only)
 
 Operate on `assembled.mp4` + transcript artifacts:
@@ -110,7 +112,7 @@ Operate on `assembled.mp4` + transcript artifacts:
 - Remove pauses, filler, false starts, and dead air
 - Produce `edited.mp4` — clean and clear, still **no** animations or motion graphics
 
-**Status:** not yet implemented
+**Status:** implemented (`backend/core/editing/`)
 
 ### Phase 4 — Planning (sections, transitions, animations)
 
@@ -184,12 +186,12 @@ See `transcript_options_reference` in any project `config.json` for inline docum
 
 ```bash
 cd backend
-uv run python tests/demo_phase2_pipeline.py
+uv run python tests/run_full_pipeline.py
 ```
 
-Integration tests:
+Integration tests (one file per phase, configured via `tests/test_config.py`):
 
 ```bash
 cd backend
-uv run pytest
+uv run pytest tests/test_phase1.py tests/test_phase2.py tests/test_phase3.py
 ```

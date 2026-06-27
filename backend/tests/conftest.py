@@ -8,13 +8,12 @@ from pathlib import Path
 
 import pytest
 
-os.environ.setdefault("VIDEOOS_WHISPER_MODEL", "tiny")
-
 from core.paths import find_repo_root, prepare_huggingface_cache
+from tests.test_config import PROJECT_NAME, SAMPLE_PROJECT_CONFIG, WHISPER_MODEL
+
+os.environ.setdefault("VIDEOOS_WHISPER_MODEL", WHISPER_MODEL)
 
 prepare_huggingface_cache()
-
-from tests.sample_data import SAMPLE_PROJECT_CONFIG
 
 
 @pytest.fixture(scope="session")
@@ -25,13 +24,13 @@ def repo_root() -> Path:
 
 @pytest.fixture(scope="session")
 def test_project_path(repo_root: Path) -> Path:
-    """Return the canonical integration project path."""
-    return repo_root / "projects" / "project_test_001"
+    """Return the configured integration project path."""
+    return repo_root / "projects" / PROJECT_NAME
 
 
 @pytest.fixture(scope="session")
 def ensured_test_project(test_project_path: Path) -> Path:
-    """Ensure ``project_test_001`` has a valid declarative layout and config."""
+    """Ensure the configured project has a valid declarative layout and config."""
     test_project_path.mkdir(parents=True, exist_ok=True)
     (test_project_path / "raw").mkdir(parents=True, exist_ok=True)
     (test_project_path / "scenes").mkdir(parents=True, exist_ok=True)

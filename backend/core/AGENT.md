@@ -222,17 +222,16 @@ All generated artifacts must be saved under the project's `out/` directory.
 
 # Phase 2 Rules
 
-- `assembled.mp4` becomes the **canonical project source**.
+- `assembled.mp4` becomes the **canonical project source** after assembly.
 - After assembly, **no later phase should operate on raw videos**.
-- All future planning uses:
-  - `assembled.mp4`
+- Phase 2 outputs used by later phases:
+  - `assembled.mp4` (input to Phase 3 editing)
   - `transcript.srt`
   - `transcript.json`
   - `words.json`
   - `scene_segments.json`
-- Future editing phases operate only on `assembled.mp4`.
-- Future animation phases operate only on `assembled.mp4`.
-- Future planning phases operate only on `assembled.mp4`.
+- Phase 3 editing operates only on `assembled.mp4`.
+- After Phase 3, planning and animation operate on `edited.mp4` (see Editing Rules).
 
 ---
 
@@ -276,4 +275,51 @@ Supported `transcript.language` values:
 `accuracy: "high"` increases beam search width for better Arabic recognition. Default Whisper model is `large-v3` (override with `transcript.model` or `VIDEOOS_WHISPER_MODEL`).
 
 Explicit `transcribe_video(project, language="mixed")` overrides project config. JSON and SRT outputs are UTF-8.
+
+---
+
+## Phase 3 — Editing Pipeline
+
+Utilities live in `backend/core/editing/`:
+
+- `detect_pauses()` — silence detection via FFmpeg `silencedetect` with librosa fallback
+- `detect_transcript_gaps()` — dead air between transcript speech segments
+- `detect_fillers()` — rule-based filler detection from `transcript.json`
+- `build_edit_decisions()` — conservative merge of pause and filler removals
+- `trim_video_segments()` — FFmpeg segment export and concat
+- `apply_edits()` — apply `edit_decisions.json` to `assembled.mp4`
+- `clean_video()` — orchestrate the full Phase 3 pipeline
+- `save_edit_decisions()` — write editing artifacts and reports
+
+Phase 3 performs **content cleanup only** — pause and filler removal. No animations, overlays, branding, or scene planning.
+
+Default editing settings:
+
+- `minimum_pause_duration`: 1.2 seconds
+- `maximum_cut_duration`: 5.0 seconds
+- intro/outro protection: first and last 3 seconds are never cut
+
+Outputs in `out/`:
+
+```text
+edited.mp4
+edit_decisions.json
+removed_segments.json
+editing_report.md
+editing_report.json
+```
+
+# Editing Rules
+
+- `edited.mp4` becomes the **canonical video source** after Phase 3.
+- `assembled.mp4` remains preserved and must **never** be overwritten.
+- Future planning phases must always consume:
+  - `edited.mp4`
+  - `transcript.json`
+  - `words.json`
+- Future animation phases must consume:
+  - `edited.mp4`
+- Future scene generation must consume:
+  - `edited.mp4`
+- `edited.mp4` represents the clean source of truth for all creative phases.
 

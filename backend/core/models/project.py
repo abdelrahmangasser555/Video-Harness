@@ -7,6 +7,8 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, field_validator
 
+from core.models.editing import EditingConfig
+
 
 class Branding(BaseModel):
     """Visual branding configuration for a project."""
@@ -87,6 +89,7 @@ class ProjectConfig(BaseModel):
     assembly: AssemblyConfig | None = None
     transcript: TranscriptConfig | None = None
     transcript_options_reference: TranscriptOptionsReference | None = None
+    editing: EditingConfig | None = None
 
     @field_validator("resolution")
     @classmethod

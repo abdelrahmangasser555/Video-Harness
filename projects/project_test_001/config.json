@@ -32,5 +32,6 @@
     "accuracy": "standard | high",
     "hotwords": "optional English/technical terms to preserve in mixed Arabic speech",
     "mixed_chunk_seconds": "5-30, default 12 \u2014 smaller chunks detect language switches sooner"
-  }
+  },
+  "editing": null
 }

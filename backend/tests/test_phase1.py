@@ -1,4 +1,4 @@
-"""Tests for the Phase 1 project loader utilities."""
+"""Phase 1 tests — project loader and media utilities."""
 
 from __future__ import annotations
 
@@ -14,7 +14,15 @@ from core.media.project_loader import (
     save_project,
     validate_project,
 )
+from core.media.video import (
+    classify_video_type,
+    extract_audio,
+    extract_frames,
+    get_video_info,
+    merge_videos,
+)
 from core.models.project import FolderInput, ProjectConfig
+from tests.test_config import FRAME_EXTRACT_INTERVAL_SECONDS, PROJECT_NAME
 
 
 def test_validate_project_creates_missing_directories(ensured_test_project: Path) -> None:
@@ -31,7 +39,7 @@ def test_validate_project_creates_missing_directories(ensured_test_project: Path
 def test_load_project_reads_config(ensured_test_project: Path) -> None:
     project = load_project(ensured_test_project)
 
-    assert project.name == "project_test_001"
+    assert project.name == PROJECT_NAME
     assert project.config.style == "tech"
     assert project.config.orientation == "vertical"
     assert isinstance(project.config.input, FolderInput)
@@ -90,3 +98,62 @@ def test_project_config_validates_resolution() -> None:
                 "input": {"mode": "folder", "path": "./raw"},
             }
         )
+
+
+@pytest.fixture
+def project(ensured_test_project: Path):
+    return get_project(ensured_test_project)
+
+
+def test_get_video_info_reads_metadata(project) -> None:
+    videos = get_raw_videos(project)
+    info = get_video_info(videos[0])
+
+    assert info.duration > 0
+    assert info.width > 0
+    assert info.height > 0
+    assert info.codec != "none"
+    assert info.format
+    assert "x" in info.resolution
+
+
+def test_extract_audio_writes_wav(project) -> None:
+    output = extract_audio(project)
+
+    assert output == project.out_dir / "extracted_audio.wav"
+    assert output.is_file()
+    assert output.stat().st_size > 0
+
+
+def test_extract_frames_writes_jpegs(project) -> None:
+    frames_dir = extract_frames(project, interval_seconds=FRAME_EXTRACT_INTERVAL_SECONDS)
+
+    assert frames_dir == project.out_dir / "frames"
+    frames = list(frames_dir.glob("frame_*.jpg"))
+    assert frames
+    assert all(frame.stat().st_size > 0 for frame in frames)
+
+
+def test_classify_video_type_returns_supported_label(project) -> None:
+    videos = get_raw_videos(project)
+    classification = classify_video_type(videos[0])
+
+    assert classification in {
+        "headshot",
+        "screen_recording",
+        "audio_only",
+        "mixed",
+        "presentation",
+        "unknown",
+    }
+
+
+def test_merge_videos_writes_assembled_file(project) -> None:
+    output = merge_videos(project)
+
+    assert output == project.out_dir / "assembled.mp4"
+    assert output.is_file()
+    assert output.stat().st_size > 0
+
+    merged_info = get_video_info(output)
+    assert merged_info.duration > 0

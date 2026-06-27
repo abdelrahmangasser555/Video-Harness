@@ -1,5 +1,12 @@
 """Pydantic models for VideoOS core."""
 
+from core.models.editing import (
+    EditDecision,
+    EditingConfig,
+    EditingResult,
+    FillerWord,
+    PauseRegion,
+)
 from core.models.project import (
     AssemblyConfig,
     Branding,
@@ -27,9 +34,14 @@ __all__ = [
     "AssemblyConfig",
     "Branding",
     "ClipStructure",
+    "EditDecision",
+    "EditingConfig",
+    "EditingResult",
+    "FillerWord",
     "FolderInput",
     "LanguageInfo",
     "PathsInput",
+    "PauseRegion",
     "Project",
     "ProjectConfig",
     "ProjectValidationResult",
