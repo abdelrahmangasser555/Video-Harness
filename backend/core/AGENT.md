@@ -219,3 +219,61 @@ The first core utility category lives in `backend/core/media/`:
 - `merge_videos()` — write `out/assembled.mp4`
 
 All generated artifacts must be saved under the project's `out/` directory.
+
+# Phase 2 Rules
+
+- `assembled.mp4` becomes the **canonical project source**.
+- After assembly, **no later phase should operate on raw videos**.
+- All future planning uses:
+  - `assembled.mp4`
+  - `transcript.srt`
+  - `transcript.json`
+  - `words.json`
+  - `scene_segments.json`
+- Future editing phases operate only on `assembled.mp4`.
+- Future animation phases operate only on `assembled.mp4`.
+- Future planning phases operate only on `assembled.mp4`.
+
+---
+
+## Phase 2 — Assembly and Transcript Pipeline
+
+Utilities live in `backend/core/assembly/` and `backend/core/transcript/`:
+
+- `compose_base_video()` — produce `out/assembled.mp4` and `video_structure.json`
+- `transcribe_video()` — WhisperX transcription of assembled video
+- `generate_srt()` — write `out/transcript.srt`
+- `generate_word_timestamps()` — write `out/words.json`
+- `save_transcript()` — write `transcript.json`, `timestamps.json`, `language.json`
+- `detect_scene_segments()` — write `scene_segments.json`
+
+Phase 2 performs **no editing**, **no animations**, **no overlays**, **no branding**, and **no transitions**. It only synchronizes and composes media into the canonical source video.
+
+### Transcript languages
+
+Configure transcription in `config.json`:
+
+```json
+{
+  "transcript": {
+    "language": "mixed",
+    "primary_language": "ar",
+    "accuracy": "high",
+    "model": "large-v3"
+  }
+}
+```
+
+Supported `transcript.language` values:
+
+- `mixed` — recommended for Arabic speech with English words mixed in (default)
+- `auto` — WhisperX auto detection
+- `ar` — force Arabic decoding
+- `en` — force English decoding
+
+`primary_language: "ar"` keeps Arabic as the base while still allowing English words in the transcript. Word alignment uses Arabic or English models per segment based on script.
+
+`accuracy: "high"` increases beam search width for better Arabic recognition. Default Whisper model is `large-v3` (override with `transcript.model` or `VIDEOOS_WHISPER_MODEL`).
+
+Explicit `transcribe_video(project, language="mixed")` overrides project config. JSON and SRT outputs are UTF-8.
+

@@ -31,6 +31,36 @@ class PathsInput(BaseModel):
 
 InputConfig = Annotated[FolderInput | PathsInput, Field(discriminator="mode")]
 
+AssemblyLayout = Literal[
+    "headshot",
+    "screen_recording",
+    "audio_only",
+    "mixed",
+    "picture_in_picture",
+]
+
+
+class AssemblyConfig(BaseModel):
+    """Optional assembly layout for Phase 2 base video composition."""
+
+    layout: AssemblyLayout = "mixed"
+    primary_clip: str | None = None
+    secondary_clip: str | None = None
+    background_image: str | None = None
+    clip_paths: list[str] = Field(default_factory=list)
+
+
+TranscriptLanguage = Literal["auto", "ar", "en", "mixed"]
+
+
+class TranscriptConfig(BaseModel):
+    """Transcription language settings for Phase 2."""
+
+    language: TranscriptLanguage = "mixed"
+    primary_language: Literal["ar", "en"] | None = "ar"
+    model: str | None = None
+    accuracy: Literal["standard", "high"] = "high"
+
 
 class ProjectConfig(BaseModel):
     """Declarative project specification stored in ``config.json``."""
@@ -41,6 +71,8 @@ class ProjectConfig(BaseModel):
     fps: int = Field(gt=0)
     resolution: str
     input: InputConfig
+    assembly: AssemblyConfig | None = None
+    transcript: TranscriptConfig | None = None
 
     @field_validator("resolution")
     @classmethod

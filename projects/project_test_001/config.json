@@ -10,5 +10,12 @@
   "input": {
     "mode": "folder",
     "path": "./raw"
+  },
+  "assembly": null,
+  "transcript": {
+    "language": "mixed",
+    "primary_language": "ar",
+    "model": null,
+    "accuracy": "high"
   }
 }

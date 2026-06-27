@@ -115,6 +115,9 @@ def _validate_pillow() -> str | None:
 
 
 def _validate_whisperx() -> str | None:
+    from core.paths import prepare_huggingface_cache
+
+    prepare_huggingface_cache()
     import whisperx
 
     assert hasattr(whisperx, "load_model") or hasattr(whisperx, "load_audio")

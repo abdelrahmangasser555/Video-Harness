@@ -3,11 +3,16 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
 
 import pytest
 
-from core.paths import find_repo_root
+os.environ.setdefault("VIDEOOS_WHISPER_MODEL", "tiny")
+
+from core.paths import find_repo_root, prepare_huggingface_cache
+
+prepare_huggingface_cache()
 
 from tests.sample_data import SAMPLE_PROJECT_CONFIG
 
@@ -24,7 +29,7 @@ def test_project_path(repo_root: Path) -> Path:
     return repo_root / "projects" / "project_test_001"
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def ensured_test_project(test_project_path: Path) -> Path:
     """Ensure ``project_test_001`` has a valid declarative layout and config."""
     test_project_path.mkdir(parents=True, exist_ok=True)

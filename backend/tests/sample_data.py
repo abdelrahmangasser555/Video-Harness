@@ -13,4 +13,9 @@ SAMPLE_PROJECT_CONFIG = {
         "mode": "folder",
         "path": "./raw",
     },
+    "transcript": {
+        "language": "mixed",
+        "primary_language": "ar",
+        "accuracy": "high",
+    },
 }
