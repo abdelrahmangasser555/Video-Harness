@@ -78,6 +78,54 @@ def load_test_project(repo_root: Path | None = None) -> Project:
     return get_project(project_dir(repo_root))
 
 
+# ---------------------------------------------------------------------------
+# Phase 4 — composition utilities
+# ---------------------------------------------------------------------------
+PHASE4_OUTPUT_SUBDIR = "phase4"
+PHASE4_WIDTH = 1080
+PHASE4_HEIGHT = 1920
+PHASE4_FPS = 30
+PHASE4_TEST_VIDEO_DURATION = 5.0
+PHASE4_TRANSITION_DURATION = 0.5
+
+# YouTube landscape composition (raw video demos)
+YOUTUBE_WIDTH = 1920
+YOUTUBE_HEIGHT = 1080
+RAW_VIDEO_TEST_1 = "video test 1.mp4"  # speaker / camera
+RAW_VIDEO_TEST_2 = "video test 2.mp4"  # animation / b-roll
+PHASE4_YOUTUBE_OUTPUT_SUBDIR = "phase4/youtube"
+
+
+def raw_video_paths(repo_root: Path | None = None) -> tuple[Path, Path]:
+    """Return absolute paths to the two raw test clips."""
+    raw_dir = project_dir(repo_root) / "raw"
+    return raw_dir / RAW_VIDEO_TEST_1, raw_dir / RAW_VIDEO_TEST_2
+
+
+def phase4_youtube_output_dir(repo_root: Path | None = None) -> Path:
+    """Return the YouTube-style raw-video composition output directory."""
+    return (project_dir(repo_root) / "out" / PHASE4_YOUTUBE_OUTPUT_SUBDIR).resolve()
+
+
+def youtube_video_spec() -> "VideoSpec":
+    """Return 16:9 YouTube landscape spec for raw video composition tests."""
+    from core.models.composition import VideoSpec
+
+    return VideoSpec(width=YOUTUBE_WIDTH, height=YOUTUBE_HEIGHT, fps=PHASE4_FPS)
+
+
+def phase4_output_dir(repo_root: Path | None = None) -> Path:
+    """Return the absolute Phase 4 output directory for the test project."""
+    return (project_dir(repo_root) / "out" / PHASE4_OUTPUT_SUBDIR).resolve()
+
+
+def phase4_video_spec() -> "VideoSpec":
+    """Return the default video spec used by Phase 4 tests."""
+    from core.models.composition import VideoSpec
+
+    return VideoSpec(width=PHASE4_WIDTH, height=PHASE4_HEIGHT, fps=PHASE4_FPS)
+
+
 def editing_config_for_tests() -> EditingConfig:
     """Return editing settings used by Phase 3 tests and runners."""
     return EditingConfig(

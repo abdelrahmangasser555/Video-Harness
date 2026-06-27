@@ -323,3 +323,59 @@ editing_report.json
   - `edited.mp4`
 - `edited.mp4` represents the clean source of truth for all creative phases.
 
+---
+
+## Phase 4 — Composition Utilities
+
+Utilities live in `backend/core/composition/`:
+
+- `transitions/` — FFmpeg xfade transitions between clips
+- `overlays/` — video, image, text, logo, branding overlays (**aspect ratio preserved**)
+- `layouts/` — picture-in-picture, split screen, headshot layouts, **YouTube speaker layout**
+- `layouts/youtube_layout.py` — `youtube_speaker_animation_layout()` smooth talk → center animation → speaker moves to pip
+- `animation/` — zoom, pan, opacity, shake, rotate, blur motion
+- `audio/` — sound effects, background music, ducking, fades
+- `layers/` — declarative layer stacks and rendering
+- `effects/` — blur, vignette, glow, chroma key, gradients
+- `compose.py` — `compose_scene`, `compose_project`, scene splicing helpers
+- `testing/` — synthetic media generators (optional dev use)
+
+Phase 4 utilities are **engine-independent**. They must not depend on Remotion or Manim.
+
+### Aspect ratio rules
+
+- **PiP and overlays** never stretch the source. `compute_fit_dimensions()` scales to a
+  canvas fraction while preserving the original width/height ratio.
+- **Split screen** letterboxes each side (decrease + pad), no cropping.
+- **YouTube layout** keeps speaker audio on the speaker track even when animation covers the frame.
+
+### YouTube layout timeline (`youtube_speaker_animation_layout`)
+
+Configure via `YoutubeLayoutConfig`:
+
+1. Speaker alone, centered and letterboxed.
+2. Animation fades into the center.
+3. Speaker smoothly moves from center to a corner pip (aspect preserved).
+4. Speaker audio continues throughout.
+
+### Phase 4 test
+
+Single configurable integration test: `backend/tests/test_phase4.py`
+
+All variables are at the top of that file (resolution, raw clip names, pip corner,
+transition demos, timing). Outputs go to `projects/<project>/out/phase4/`.
+
+```text
+phase4_final.mp4          # main YouTube layout (talk → animation → pip)
+pip_top_right.mp4         # static corner demos (optional)
+pip_top_left.mp4
+pip_bottom_right.mp4
+pip_bottom_left.mp4
+split_screen.mp4          # animation left, speaker right
+transition_fade.mp4       # transition demos (optional)
+transition_slide_left.mp4
+phase4_report.json
+```
+
+Default test canvas: **1920x1080** (YouTube landscape) at **30 fps**.
+
