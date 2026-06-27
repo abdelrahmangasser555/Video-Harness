@@ -1,0 +1,80 @@
+# --- OS & editors ---
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+.idea/
+.vscode/
+*.code-workspace
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.eggs/
+build/
+dist/
+wheels/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Virtual environments
+.venv/
+venv/
+
+# Local FFmpeg shared build (optional Windows dev setup)
+backend/.ffmpeg-shared/
+
+# --- Node / engines ---
+node_modules/
+.npm/
+*.tsbuildinfo
+
+# --- VideoOS projects ---
+# Track only declarative JSON specs and scene definitions.
+# Ignore raw media, generated outputs, and markdown plans.
+projects/**/*
+!projects/**/
+!projects/**/*.json
+!projects/**/scenes/
+!projects/**/scenes/**
+
+# Always ignore project media and build artifacts
+projects/**/raw/
+projects/**/out/
+projects/**/*.md
+projects/**/*.mp4
+projects/**/*.mov
+projects/**/*.m4v
+projects/**/*.avi
+projects/**/*.mkv
+projects/**/*.webm
+projects/**/*.wav
+projects/**/*.mp3
+projects/**/*.m4a
+projects/**/*.aac
+projects/**/*.flac
+projects/**/*.jpg
+projects/**/*.jpeg
+projects/**/*.png
+projects/**/*.gif
+projects/**/*.webp
+projects/**/*.srt
+
+# Scene render outputs (scene config.json remains tracked)
+projects/**/scenes/**/render.mp4
+projects/**/scenes/**/thumbnail.png
+
+# --- Shared assets (binary media) ---
+assets/**/*
+!assets/**/
+!assets/**/*.json

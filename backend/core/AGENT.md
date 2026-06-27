@@ -1,0 +1,221 @@
+# VideoOS Core — Agent Guide
+
+VideoOS is an AI-powered video production system. The backend orchestrates media analysis, planning, and utilities. Rendering engines are isolated and live outside the backend.
+
+```text
+backend/
+engines/remotion/
+engines/manim/
+projects/
+assets/
+```
+
+## Core Utilities
+
+Core utilities are the **canonical reusable functions** of VideoOS.
+
+- Always prefer **composition** and **reuse** existing utilities instead of rewriting logic.
+- Core utilities are **engine-independent**.
+- Core utilities must **never** depend on Remotion internals.
+- Core utilities must **never** depend on Manim internals.
+
+Core utilities operate only on:
+
+- projects
+- media
+- assets
+- metadata
+- plans
+- scenes
+
+## Python Environment
+
+- Python 3.12
+- **uv** exclusively for package management — never use `pip install`
+- Add packages: `uv add package`
+- Dev packages: `uv add --dev package`
+- Run scripts: `uv run python file.py`
+- Run tests: `uv run pytest`
+- Commit `pyproject.toml` and `uv.lock`; never commit `.venv/`
+
+---
+
+# Project Structure
+
+```text
+projects/
+
+    project_xxx/
+
+        config.json
+
+        raw/
+
+            *.mp4
+
+            *.mov
+
+            *.wav
+
+        plan.json
+        plan.md
+
+        scenes/
+
+            scene_id/
+
+                config.json
+
+                render.mp4
+
+                thumbnail.png
+
+                source/
+
+                engine/
+
+        scenes.json
+
+        projections.json
+
+        cut_outs.json
+
+        out/
+
+            final.mp4
+
+            final_v0_1.mp4
+
+            final_v0_2.mp4
+
+            assembled.mp4
+
+            edited.mp4
+
+            transcript.srt
+
+            transcript.json
+
+            words.json
+
+            frames/
+
+            extracted_audio.wav
+```
+
+## Rules
+
+- Projects are **declarative specifications**.
+- Projects are **not** timelines.
+- Projects are **not** Remotion compositions.
+- Projects describe **intent**.
+- Videos are **compiled artifacts**.
+
+---
+
+## config.json
+
+Contains:
+
+- style
+- branding
+- orientation
+- fps
+- resolution
+- raw video locations
+
+Example:
+
+```json
+{
+  "style": "tech",
+  "branding": {
+    "primary_color": "#2563eb",
+    "font": "Inter"
+  },
+  "orientation": "vertical",
+  "fps": 30,
+  "resolution": "1080x1920",
+  "input": {
+    "mode": "folder",
+    "path": "./raw"
+  }
+}
+```
+
+---
+
+## Scenes
+
+Scenes are configurable. Each scene owns `config.json`.
+
+Example:
+
+```json
+{
+  "engine": "remotion",
+  "entry": "scene.tsx",
+  "props": {
+    "title": {
+      "type": "string",
+      "value": "Revenue"
+    },
+    "theme": {
+      "type": "select",
+      "options": ["dark", "light"],
+      "value": "dark"
+    }
+  }
+}
+```
+
+Scene props should always describe editable configuration. Future dashboard applications will modify props and trigger rerenders. The rendered scene replaces the previous render.
+
+---
+
+## out/ folder
+
+Each project owns `out/` for generated artifacts.
+
+Examples:
+
+```text
+assembled.mp4
+edited.mp4
+transcript.srt
+transcript.json
+words.json
+frames/
+final_v0_1.mp4
+final_v0_2.mp4
+final.mp4
+```
+
+The newest version must always be copied to `final.mp4`.
+
+Example:
+
+```text
+final_v0_3.mp4  →  copy  →  final.mp4
+```
+
+`final.mp4` always represents the current best export.
+
+---
+
+## Phase 1 — Project Loader
+
+The first core utility category lives in `backend/core/media/`:
+
+- `get_project()` — load and validate a project
+- `load_project()` — parse `config.json` into a `Project` model
+- `validate_project()` — verify layout and create missing directories
+- `get_raw_videos()` — resolve configured raw video paths
+- `save_project()` — persist project configuration
+- `get_video_info()` — ffprobe metadata
+- `extract_audio()` — write `out/extracted_audio.wav`
+- `extract_frames()` — write `out/frames/`
+- `classify_video_type()` — heuristic media classification
+- `merge_videos()` — write `out/assembled.mp4`
+
+All generated artifacts must be saved under the project's `out/` directory.
