@@ -19,7 +19,8 @@ ENGLISH_LANGUAGE_CODES = frozenset({"en", "eng"})
 ARABIC_SCRIPT_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF]")
 LATIN_SCRIPT_RE = re.compile(r"[A-Za-z]")
 
-DEFAULT_WHISPER_MODEL = os.environ.get("VIDEOOS_WHISPER_MODEL", "large-v3")
+DEFAULT_WHISPER_MODEL = os.environ.get("VIDEOOS_WHISPER_MODEL", "medium")
+DEFAULT_MIXED_CHUNK_SECONDS = 12.0
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,8 @@ class TranscriptionSettings:
     primary_language: str | None = None
     model_name: str = DEFAULT_WHISPER_MODEL
     accuracy: TranscriptAccuracy = "high"
+    hotwords: tuple[str, ...] = ()
+    mixed_chunk_seconds: float = DEFAULT_MIXED_CHUNK_SECONDS
 
 
 def resolve_transcription_settings(
@@ -44,6 +47,8 @@ def resolve_transcription_settings(
     primary_language = transcript_config.primary_language
     model_name = transcript_config.model or DEFAULT_WHISPER_MODEL
     accuracy = transcript_config.accuracy
+    hotwords = tuple(transcript_config.hotwords or ())
+    mixed_chunk_seconds = transcript_config.mixed_chunk_seconds or DEFAULT_MIXED_CHUNK_SECONDS
 
     if selected == "auto":
         return TranscriptionSettings(
@@ -53,6 +58,8 @@ def resolve_transcription_settings(
             primary_language=primary_language,
             model_name=model_name,
             accuracy=accuracy,
+            hotwords=hotwords,
+            mixed_chunk_seconds=mixed_chunk_seconds,
         )
 
     if selected == "mixed":
@@ -63,6 +70,8 @@ def resolve_transcription_settings(
             primary_language=primary_language or "ar",
             model_name=model_name,
             accuracy=accuracy,
+            hotwords=hotwords,
+            mixed_chunk_seconds=mixed_chunk_seconds,
         )
 
     if selected not in SUPPORTED_LANGUAGES:
@@ -75,6 +84,8 @@ def resolve_transcription_settings(
         primary_language=selected,
         model_name=model_name,
         accuracy=accuracy,
+        hotwords=hotwords,
+        mixed_chunk_seconds=mixed_chunk_seconds,
     )
 
 
@@ -97,7 +108,11 @@ def resolve_asr_options(settings: TranscriptionSettings) -> dict:
         "no_speech_threshold": 0.5,
     }
 
-    if settings.mode in {"mixed", "auto"} or settings.primary_language == "ar":
+    if settings.mode == "mixed":
+        options["condition_on_previous_text"] = False
+        if settings.hotwords:
+            options["hotwords"] = " ".join(settings.hotwords)
+    elif settings.mode == "auto" or settings.primary_language == "ar":
         options["condition_on_previous_text"] = True
 
     return options

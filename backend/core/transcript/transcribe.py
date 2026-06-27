@@ -20,6 +20,18 @@ from core.transcript.language import (
     resolve_transcription_settings,
     segment_alignment_language,
 )
+from core.transcript.mixed_transcribe import transcribe_mixed_language
+
+
+def _transcribe_mixed(model, audio, *, settings, batch_size: int) -> dict:
+    return transcribe_mixed_language(
+        model,
+        audio,
+        settings=settings,
+        batch_size=batch_size,
+        chunk_size=settings.mixed_chunk_seconds,
+    )
+
 
 def transcribe_video(
     project: Project,
@@ -61,15 +73,17 @@ def transcribe_video(
         settings.model_name,
         device,
         compute_type=compute_type,
-        language=settings.whisper_language,
+        language=None if settings.mode == "mixed" else settings.whisper_language,
         asr_options=resolve_asr_options(settings),
     )
 
     transcribe_kwargs: dict = {"batch_size": 8}
-    if settings.whisper_language is not None:
-        transcribe_kwargs["language"] = settings.whisper_language
-
-    result = model.transcribe(audio, **transcribe_kwargs)
+    if settings.mode == "mixed":
+        result = _transcribe_mixed(model, audio, settings=settings, batch_size=8)
+    else:
+        if settings.whisper_language is not None:
+            transcribe_kwargs["language"] = settings.whisper_language
+        result = model.transcribe(audio, **transcribe_kwargs)
     detected_language = normalize_language_code(
         str(result.get("language") or settings.whisper_language or settings.primary_language or "unknown")
     )
@@ -144,14 +158,16 @@ def _align_segments_multilingual(
     device: str,
     primary_language: str,
 ) -> list[dict]:
-    grouped: dict[str, list[tuple[int, dict]]] = {"ar": [], "en": []}
+    grouped: dict[str, list[tuple[int, dict]]] = {}
 
     for index, segment in enumerate(segments):
-        alignment_language = segment_alignment_language(
-            str(segment.get("text", "")),
-            primary_language=primary_language,
-        )
-        grouped[alignment_language].append((index, segment))
+        alignment_language = normalize_language_code(segment.get("language"))
+        if alignment_language == "unknown":
+            alignment_language = segment_alignment_language(
+                str(segment.get("text", "")),
+                primary_language=primary_language,
+            )
+        grouped.setdefault(alignment_language, []).append((index, segment))
 
     aligned_by_index: dict[int, dict] = {}
     for alignment_language, indexed_segments in grouped.items():

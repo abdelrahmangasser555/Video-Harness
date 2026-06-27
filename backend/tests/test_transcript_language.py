@@ -54,7 +54,9 @@ def test_resolve_asr_options_high_accuracy() -> None:
     settings = resolve_transcription_settings(_project_with_transcript("mixed"))
     options = resolve_asr_options(settings)
     assert options["beam_size"] >= 8
-    assert options["condition_on_previous_text"] is True
+    assert options["condition_on_previous_text"] is False
+    if settings.hotwords:
+        assert "hotwords" in options
 
 
 def test_segment_alignment_language_splits_scripts() -> None:

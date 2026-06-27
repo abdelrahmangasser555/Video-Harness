@@ -15,7 +15,22 @@
   "transcript": {
     "language": "mixed",
     "primary_language": "ar",
-    "model": null,
-    "accuracy": "high"
+    "model": "medium",
+    "accuracy": "high",
+    "hotwords": [
+      "merge",
+      "testing",
+      "frames",
+      "API"
+    ],
+    "mixed_chunk_seconds": 12.0
+  },
+  "transcript_options_reference": {
+    "language": "auto | ar | en | mixed",
+    "primary_language": "ar | en",
+    "model": "tiny | base | small | medium | large-v2 | large-v3",
+    "accuracy": "standard | high",
+    "hotwords": "optional English/technical terms to preserve in mixed Arabic speech",
+    "mixed_chunk_seconds": "5-30, default 12 \u2014 smaller chunks detect language switches sooner"
   }
 }

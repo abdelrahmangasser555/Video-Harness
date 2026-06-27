@@ -16,6 +16,7 @@ SAMPLE_PROJECT_CONFIG = {
     "transcript": {
         "language": "mixed",
         "primary_language": "ar",
+        "model": "medium",
         "accuracy": "high",
     },
 }

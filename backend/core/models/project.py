@@ -60,6 +60,19 @@ class TranscriptConfig(BaseModel):
     primary_language: Literal["ar", "en"] | None = "ar"
     model: str | None = None
     accuracy: Literal["standard", "high"] = "high"
+    hotwords: list[str] = Field(default_factory=list)
+    mixed_chunk_seconds: float | None = Field(default=None, gt=0, le=30)
+
+
+class TranscriptOptionsReference(BaseModel):
+    """Documentation-only transcript option reference for project configs."""
+
+    language: str = "auto | ar | en | mixed"
+    primary_language: str = "ar | en"
+    model: str = "tiny | base | small | medium | large-v2 | large-v3"
+    accuracy: str = "standard | high"
+    hotwords: str = "optional English/technical terms to preserve in mixed Arabic speech"
+    mixed_chunk_seconds: str = "5-30, default 12 — smaller chunks detect language switches sooner"
 
 
 class ProjectConfig(BaseModel):
@@ -73,6 +86,7 @@ class ProjectConfig(BaseModel):
     input: InputConfig
     assembly: AssemblyConfig | None = None
     transcript: TranscriptConfig | None = None
+    transcript_options_reference: TranscriptOptionsReference | None = None
 
     @field_validator("resolution")
     @classmethod
