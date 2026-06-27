@@ -186,3 +186,83 @@ def camera_switch_transition(
         output_path=output_path,
         spec=spec,
     )
+
+
+def smooth_fade_transition(
+    video_a: Path,
+    video_b: Path,
+    duration: float,
+    output_path: Path,
+    spec: VideoSpec | None = None,
+) -> Path:
+    """Cinematic crossfade with eased curves (modern default)."""
+    return run_xfade_transition(
+        video_a,
+        video_b,
+        transition=xfade_map("smooth"),
+        duration=duration,
+        output_path=output_path,
+        spec=spec,
+        easing="in_out_cubic",
+        audio_curve="exp",
+    )
+
+
+def dramatic_zoom_transition(
+    video_a: Path,
+    video_b: Path,
+    duration: float,
+    output_path: Path,
+    spec: VideoSpec | None = None,
+) -> Path:
+    """Dramatic zoom transition with quint easing."""
+    return run_xfade_transition(
+        video_a,
+        video_b,
+        transition=xfade_map("dramatic"),
+        duration=duration,
+        output_path=output_path,
+        spec=spec,
+        easing="in_out_quint",
+        audio_curve="esin",
+    )
+
+
+def whip_pan_transition(
+    video_a: Path,
+    video_b: Path,
+    duration: float,
+    output_path: Path,
+    spec: VideoSpec | None = None,
+) -> Path:
+    """Fast whip-pan style transition."""
+    return run_xfade_transition(
+        video_a,
+        video_b,
+        transition=xfade_map("whip"),
+        duration=duration,
+        output_path=output_path,
+        spec=spec,
+        easing="in_out_expo",
+        audio_curve="hsin",
+    )
+
+
+def dissolve_transition(
+    video_a: Path,
+    video_b: Path,
+    duration: float,
+    output_path: Path,
+    spec: VideoSpec | None = None,
+) -> Path:
+    """Soft dissolve suited to explainers and b-roll inserts."""
+    return run_xfade_transition(
+        video_a,
+        video_b,
+        transition=xfade_map("dissolve"),
+        duration=duration,
+        output_path=output_path,
+        spec=spec,
+        easing="in_out_sine",
+        audio_curve="qsin",
+    )

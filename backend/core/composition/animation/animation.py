@@ -257,3 +257,81 @@ def blur_animation(
         map_targets=["[vout]", "0:a?"],
         spec=video_spec,
     )
+
+
+def punch_in_cut(
+    video_path: Path,
+    output_path: Path,
+    *,
+    punch_at: float = 2.0,
+    punch_duration: float = 0.45,
+    peak_zoom: float = 1.22,
+    spec: VideoSpec | None = None,
+) -> Path:
+    """Apply a modern punch-in zoom cut at a specific timestamp (pattern interrupt)."""
+    video_spec = spec or DEFAULT_SPEC
+    start_frame = max(int(punch_at * video_spec.fps), 0)
+    span = max(int(punch_duration * video_spec.fps), 1)
+    end_frame = start_frame + span
+    zoom_delta = max(peak_zoom - 1.0, 0.05)
+    z_expr = (
+        f"if(between(on,{start_frame},{end_frame}),"
+        f"1+{zoom_delta}*sin(PI*(on-{start_frame})/{span}),1)"
+    )
+    return _animated_filter(
+        video_path,
+        output_path,
+        f"zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
+        spec=spec,
+    )
+
+
+def punch_out_cut(
+    video_path: Path,
+    output_path: Path,
+    *,
+    punch_at: float = 2.0,
+    punch_duration: float = 0.45,
+    start_zoom: float = 1.22,
+    spec: VideoSpec | None = None,
+) -> Path:
+    """Apply a punch-out zoom cut that eases back to normal scale."""
+    video_spec = spec or DEFAULT_SPEC
+    start_frame = max(int(punch_at * video_spec.fps), 0)
+    span = max(int(punch_duration * video_spec.fps), 1)
+    end_frame = start_frame + span
+    zoom_delta = max(start_zoom - 1.0, 0.05)
+    z_expr = (
+        f"if(between(on,{start_frame},{end_frame}),"
+        f"1+{zoom_delta}*sin(PI*(1-(on-{start_frame})/{span})),1)"
+    )
+    return _animated_filter(
+        video_path,
+        output_path,
+        f"zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
+        spec=spec,
+    )
+
+
+def ken_burns_reveal(
+    video_path: Path,
+    output_path: Path,
+    *,
+    duration: float | None = None,
+    zoom_end: float = 1.12,
+    spec: VideoSpec | None = None,
+) -> Path:
+    """Slow Ken Burns zoom used in modern explainers and b-roll."""
+    video_spec = spec or DEFAULT_SPEC
+    clip_duration = duration or get_media_duration(video_path)
+    total_frames = max(int(clip_duration * video_spec.fps), 1)
+    zoom_delta = max(zoom_end - 1.0, 0.02)
+    return _animated_filter(
+        video_path,
+        output_path,
+        (
+            f"zoompan=z='min({zoom_end},1+{zoom_delta}*on/{total_frames})':"
+            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
+        ),
+        spec=spec,
+    )

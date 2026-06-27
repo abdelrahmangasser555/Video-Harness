@@ -8,6 +8,7 @@ from core.composition.testing.generators import (
     generate_test_scene,
     generate_test_text_video,
     generate_test_video,
+    generate_wide_reveal_animation,
 )
 
 __all__ = [

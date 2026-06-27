@@ -112,8 +112,13 @@ class YoutubeLayoutConfig(BaseModel):
     speaker_pip_scale: float = Field(default=0.28, gt=0.0, le=1.0)
     animation_center_scale: float = Field(default=0.65, gt=0.0, le=1.0)
     solo_talk_seconds: float = Field(default=3.0, ge=0.0)
-    animation_fade_in_seconds: float = Field(default=1.0, gt=0.0)
-    speaker_move_seconds: float = Field(default=1.2, gt=0.0)
+    animation_fade_in_seconds: float = Field(default=1.5, gt=0.0)
+    reveal_hold_seconds: float = Field(
+        default=5.0,
+        ge=0.0,
+        description="Seconds the animation stays visible while the speaker remains fullscreen.",
+    )
+    speaker_move_seconds: float = Field(default=2.0, gt=0.0)
     animation_enter_at: float | None = None
     speaker_move_at: float | None = None
     preserve_speaker_audio: bool = True
@@ -131,7 +136,11 @@ class YoutubeLayoutConfig(BaseModel):
         """Return when the speaker begins moving to the pip corner."""
         if self.speaker_move_at is not None:
             return self.speaker_move_at
-        return self.animation_start() + self.animation_fade_in_seconds * 0.5
+        return (
+            self.animation_start()
+            + self.animation_fade_in_seconds
+            + self.reveal_hold_seconds
+        )
 
 
 class Phase4Report(BaseModel):

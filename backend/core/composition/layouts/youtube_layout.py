@@ -124,14 +124,20 @@ def youtube_speaker_animation_layout(
     )
 
     if move_d > 0.05 and reveal_d > 0.05:
-        reveal_tail = _trim_video(work_dir / ".yt_reveal.mp4", work_dir / ".yt_reveal_tail.mp4", start=max(reveal_d - 0.5, 0.0))
+        tail_lead = min(max(reveal_d * 0.5, 2.0), reveal_d)
+        reveal_tail = _trim_video(
+            work_dir / ".yt_reveal.mp4",
+            work_dir / ".yt_reveal_tail.mp4",
+            start=max(reveal_d - tail_lead, 0.0),
+        )
         transition_clip = run_xfade_transition(
             reveal_tail,
-            _trim_video(pip_hold, work_dir / ".yt_pip_head.mp4", end=move_d + 0.5),
+            _trim_video(pip_hold, work_dir / ".yt_pip_head.mp4", end=move_d + 1.0),
             transition=xfade_map(transition),
             duration=move_d,
             output_path=work_dir / ".yt_move.mp4",
             spec=video_spec,
+            easing="in_out_quint",
         )
         segments.append(transition_clip)
         if hold_d > move_d:

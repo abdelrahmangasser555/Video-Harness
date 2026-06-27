@@ -213,6 +213,11 @@ def xfade_map(name: str) -> str:
         "blur": "hblur",
         "wipe": "wipeleft",
         "camera_switch": "fadefast",
+        "smooth": "fade",
+        "dramatic": "zoomin",
+        "whip": "slideleft",
+        "dissolve": "dissolve",
+        "distance": "distance",
     }
     return mapping[name]
 
@@ -225,8 +230,10 @@ def run_xfade_transition(
     duration: float,
     output_path: Path,
     spec: VideoSpec | None = None,
+    easing: str = "in_out_cubic",
+    audio_curve: str = "exp",
 ) -> Path:
-    """Join two videos with an FFmpeg xfade transition."""
+    """Join two videos with an FFmpeg xfade transition and smooth easing."""
     video_spec = spec or DEFAULT_SPEC
     output = ensure_parent(output_path)
     duration_a = get_media_duration(video_a)
@@ -234,11 +241,14 @@ def run_xfade_transition(
     filter_parts = [
         scale_video_filter("0:v", video_spec, "va"),
         scale_video_filter("1:v", video_spec, "vb"),
-        f"[va][vb]xfade=transition={transition}:duration={duration}:offset={offset}[vout]",
+        (
+            f"[va][vb]xfade=transition={transition}:duration={duration}:"
+            f"offset={offset}:easing={easing}[vout]"
+        ),
     ]
     if has_audio_stream(video_a) and has_audio_stream(video_b):
         filter_parts.append(
-            f"[0:a][1:a]acrossfade=d={duration}[aout]"
+            f"[0:a][1:a]acrossfade=d={duration}:c1={audio_curve}:c2={audio_curve}[aout]"
         )
         maps = ["[vout]", "[aout]"]
     elif has_audio_stream(video_a):
@@ -247,13 +257,25 @@ def run_xfade_transition(
         maps = ["[vout]", "1:a"]
     else:
         maps = ["[vout]"]
-    encode_with_filter(
-        output,
-        inputs=[video_a, video_b],
-        filter_complex=";".join(filter_parts),
-        map_targets=maps,
-        spec=video_spec,
-    )
+    try:
+        encode_with_filter(
+            output,
+            inputs=[video_a, video_b],
+            filter_complex=";".join(filter_parts),
+            map_targets=maps,
+            spec=video_spec,
+        )
+    except RuntimeError:
+        filter_parts[2] = (
+            f"[va][vb]xfade=transition={transition}:duration={duration}:offset={offset}[vout]"
+        )
+        encode_with_filter(
+            output,
+            inputs=[video_a, video_b],
+            filter_complex=";".join(filter_parts),
+            map_targets=maps,
+            spec=video_spec,
+        )
     return output
 
 

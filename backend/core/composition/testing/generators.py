@@ -203,6 +203,58 @@ def generate_test_background(
     return _lavfi_video(output_path, filter_graph=filter_graph, duration=duration, spec=video_spec)
 
 
+def generate_wide_reveal_animation(
+    output_path: Path,
+    *,
+    duration: float = 20.0,
+    spec: VideoSpec | None = None,
+    headline: str = "KEY INSIGHT",
+    metric: str = "+148% Growth",
+) -> Path:
+    """Generate a wide 16:9 motion-graphic reveal for center-screen b-roll."""
+    video_spec = spec or DEFAULT_SPEC
+    output = ensure_parent(output_path)
+    safe_headline = headline.replace(":", "\\:").replace("'", "\\'").replace("%", "\\%")
+    safe_metric = metric.replace(":", "\\:").replace("'", "\\'").replace("%", "\\%")
+    run_ffmpeg(
+        [
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            f"color=c=0x0f172a:s={video_spec.width}x{video_spec.height}:r={video_spec.fps}",
+            "-vf",
+            (
+                f"drawbox=x=140:y=360:w='min(1640,1640*min(t/2.2,1))':h=16:color=0x3b82f6:t=fill,"
+                "drawbox=x=140:y=410:w='min(1280,1280*min(max(t-0.4,0)/2.4,1))':h=16:color=0x60a5fa:t=fill,"
+                "drawbox=x=140:y=500:w='min(1040,1040*min(max(t-0.8,0)/3,1))':h=260:color=0x22c55e@0.32:t=fill,"
+                "drawbox=x='140+920*min(max(t-1.2,0)/3,1)':y=540:w=90:h='min(200,200*min(max(t-1.2,0)/3,1))':color=0xfbbf24:t=fill,"
+                f"drawtext=font='Arial':text='{safe_headline}':fontcolor=white:fontsize=72:"
+                f"x=(w-tw)/2:y=120:alpha='if(lt(t,0.3),0,min((t-0.3)/1.4,1))',"
+                f"drawtext=font='Arial':text='{safe_metric}':fontcolor=0xfbbf24:fontsize=108:"
+                f"x=(w-tw)/2:y=230:alpha='if(lt(t,1.0),0,min((t-1.0)/1.8,1))',"
+                f"zoompan=z='min(1.08,1+0.06*on/({max(int(duration * video_spec.fps), 1)}))':"
+                f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:"
+                f"s={video_spec.width}x{video_spec.height}:fps={video_spec.fps}"
+            ),
+            "-t",
+            f"{duration:.3f}",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "fast",
+            "-crf",
+            "18",
+            "-pix_fmt",
+            "yuv420p",
+            "-movflags",
+            "+faststart",
+            str(output),
+        ]
+    )
+    return output
+
+
 def generate_test_scene(
     output_path: Path,
     *,

@@ -379,3 +379,7 @@ phase4_report.json
 
 Default test canvas: **1920x1080** (YouTube landscape) at **30 fps**.
 
+The Phase 4 test uses **one raw speaker clip** plus a **synthetic wide reveal animation**
+(`generate_wide_reveal_animation`). Modern transitions use FFmpeg `easing` curves;
+in-clip animations include punch-in zoom, Ken Burns, and zoom-in cuts.
+
