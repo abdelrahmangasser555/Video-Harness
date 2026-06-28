@@ -334,6 +334,7 @@ Utilities live in `backend/core/composition/`:
 - `layouts/` — picture-in-picture, split screen, headshot layouts, **YouTube speaker layout**
 - `layouts/youtube_layout.py` — `youtube_speaker_animation_layout()` smooth talk → center animation → speaker moves to pip
 - `animation/` — zoom, pan, opacity, shake, rotate, blur motion
+- `hooks/` — timed pattern interrupts (`punch_in`, `crash_zoom`, `shake`, `flash`, etc.)
 - `audio/` — sound effects, background music, ducking, fades
 - `layers/` — declarative layer stacks and rendering
 - `effects/` — blur, vignette, glow, chroma key, gradients
@@ -381,5 +382,26 @@ Default test canvas: **1920x1080** (YouTube landscape) at **30 fps**.
 
 The Phase 4 test uses **one raw speaker clip** plus a **synthetic wide reveal animation**
 (`generate_wide_reveal_animation`). Modern transitions use FFmpeg `easing` curves;
-in-clip animations include punch-in zoom, Ken Burns, and zoom-in cuts.
+in-clip animations use `zoompan` with `d=1` so frames keep advancing (no frozen output).
+
+### Hooks (`hooks/hooks.py`)
+
+Hooks are **fixed timed effects** applied at a specific second — pattern interrupts common
+in short-form and YouTube edits:
+
+| Hook | Effect |
+|------|--------|
+| `punch_in` | Fast aggressive zoom-in |
+| `crash_zoom` | Harder, snappier crash zoom |
+| `punch_out` | Quick zoom-out snap |
+| `slow_push` | Gradual push-in over the hook duration |
+| `double_punch` | Two quick punches back-to-back |
+| `shake` | Horizontal camera shake |
+| `whip_shake` | Aggressive whip + vertical jitter |
+| `flash` | Brief white flash overlay |
+| `zoom_pulse` | Zoom in and back within the window |
+
+Configure via `VideoHook` in `core/models/composition.py`. Apply with `apply_hook()` or
+`apply_hooks()` (multiple hooks in one pass). The Phase 4 test writes `hooks_showcase.mp4`
+with hooks at staggered intervals and different intensities.
 

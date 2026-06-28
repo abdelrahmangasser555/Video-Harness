@@ -11,22 +11,29 @@ from core.composition.ffmpeg_comp import (
     get_media_duration,
     scale_video_filter,
 )
-from core.models.composition import VideoSpec
+from core.composition.hooks.hooks import apply_hook
+from core.models.composition import VideoHook, VideoSpec
 
 
-def _animated_filter(
+def _zoompan_pass(
     video_path: Path,
     output_path: Path,
-    video_filter: str,
+    *,
+    z_expr: str,
+    x_expr: str = "iw/2-(iw/zoom/2)",
+    y_expr: str = "ih/2-(ih/zoom/2)",
     spec: VideoSpec | None = None,
 ) -> Path:
+    """Run zoompan with ``d=1`` so every input frame is preserved (no freeze)."""
     video_spec = spec or DEFAULT_SPEC
     duration = get_media_duration(video_path)
-    frames = max(int(duration * video_spec.fps), 1)
     filter_complex = ";".join(
         [
             scale_video_filter("0:v", video_spec, "base"),
-            f"[base]{video_filter}:d={frames}:s={video_spec.width}x{video_spec.height}:fps={video_spec.fps}[vout]",
+            (
+                f"[base]zoompan=z='{z_expr}':x='{x_expr}':y='{y_expr}':"
+                f"d=1:s={video_spec.width}x{video_spec.height}:fps={video_spec.fps}[vout]"
+            ),
         ]
     )
     return encode_with_filter(
@@ -46,13 +53,15 @@ def zoom_in(
     output_path: Path,
     spec: VideoSpec | None = None,
 ) -> Path:
-    """Apply a zoom-in animation over the clip duration."""
-    rate = max(strength, 0.01)
-    zoom_expr = f"zoom+{rate / max(duration, 0.1)}"
-    return _animated_filter(
+    """Apply a visible zoom-in over the full clip."""
+    video_spec = spec or DEFAULT_SPEC
+    clip_duration = min(duration, get_media_duration(video_path))
+    total_frames = max(int(clip_duration * video_spec.fps), 1)
+    zoom_delta = max(strength, 0.08)
+    return _zoompan_pass(
         video_path,
         output_path,
-        f"zoompan=z='if(lte(zoom,1.0),1.0,min({zoom_expr},1.5))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
+        z_expr=f"1+{zoom_delta}*on/{total_frames}",
         spec=spec,
     )
 
@@ -64,13 +73,15 @@ def zoom_out(
     output_path: Path,
     spec: VideoSpec | None = None,
 ) -> Path:
-    """Apply a zoom-out animation over the clip duration."""
-    rate = max(strength, 0.01)
-    return _animated_filter(
+    """Apply a visible zoom-out over the full clip."""
+    video_spec = spec or DEFAULT_SPEC
+    clip_duration = min(duration, get_media_duration(video_path))
+    total_frames = max(int(clip_duration * video_spec.fps), 1)
+    start_zoom = 1.0 + max(strength, 0.08)
+    return _zoompan_pass(
         video_path,
         output_path,
-        f"zoompan=z='if(gte(zoom,1.5),1.5,max(1.0,zoom-{rate / max(duration, 0.1)}))':"
-        f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
+        z_expr=f"{start_zoom}-{max(strength, 0.08)}*on/{total_frames}",
         spec=spec,
     )
 
@@ -83,11 +94,14 @@ def pan_left(
     spec: VideoSpec | None = None,
 ) -> Path:
     """Pan the frame to the left."""
+    video_spec = spec or DEFAULT_SPEC
+    total_frames = max(int(min(duration, get_media_duration(video_path)) * video_spec.fps), 1)
     step = max(strength, 1.0)
-    return _animated_filter(
+    return _zoompan_pass(
         video_path,
         output_path,
-        f"zoompan=z=1.1:x='min(iw*{step}/{max(duration, 0.1)}*on,iw-iw/zoom)':y='(ih-ih/zoom)/2'",
+        z_expr="1.12",
+        x_expr=f"min(iw*0.12*{step}*on/{total_frames},iw-iw/zoom)",
         spec=spec,
     )
 
@@ -100,11 +114,14 @@ def pan_right(
     spec: VideoSpec | None = None,
 ) -> Path:
     """Pan the frame to the right."""
+    video_spec = spec or DEFAULT_SPEC
+    total_frames = max(int(min(duration, get_media_duration(video_path)) * video_spec.fps), 1)
     step = max(strength, 1.0)
-    return _animated_filter(
+    return _zoompan_pass(
         video_path,
         output_path,
-        f"zoompan=z=1.1:x='max(iw-iw/zoom-iw*{step}/{max(duration, 0.1)}*on,0)':y='(ih-ih/zoom)/2'",
+        z_expr="1.12",
+        x_expr=f"max(iw-iw/zoom-iw*0.12*{step}*on/{total_frames},0)",
         spec=spec,
     )
 
@@ -117,11 +134,14 @@ def move_up(
     spec: VideoSpec | None = None,
 ) -> Path:
     """Move the frame upward."""
+    video_spec = spec or DEFAULT_SPEC
+    total_frames = max(int(min(duration, get_media_duration(video_path)) * video_spec.fps), 1)
     step = max(strength, 1.0)
-    return _animated_filter(
+    return _zoompan_pass(
         video_path,
         output_path,
-        f"zoompan=z=1.05:x='(iw-iw/zoom)/2':y='min(ih*{step}/{max(duration, 0.1)}*on,ih-ih/zoom)'",
+        z_expr="1.08",
+        y_expr=f"min(ih*0.08*{step}*on/{total_frames},ih-ih/zoom)",
         spec=spec,
     )
 
@@ -134,11 +154,14 @@ def move_down(
     spec: VideoSpec | None = None,
 ) -> Path:
     """Move the frame downward."""
+    video_spec = spec or DEFAULT_SPEC
+    total_frames = max(int(min(duration, get_media_duration(video_path)) * video_spec.fps), 1)
     step = max(strength, 1.0)
-    return _animated_filter(
+    return _zoompan_pass(
         video_path,
         output_path,
-        f"zoompan=z=1.05:x='(iw-iw/zoom)/2':y='max(ih-ih/zoom-ih*{step}/{max(duration, 0.1)}*on,0)'",
+        z_expr="1.08",
+        y_expr=f"max(ih-ih/zoom-ih*0.08*{step}*on/{total_frames},0)",
         spec=spec,
     )
 
@@ -152,12 +175,12 @@ def opacity_animation(
 ) -> Path:
     """Fade opacity in and out over the clip."""
     video_spec = spec or DEFAULT_SPEC
-    alpha = min(max(strength, 0.1), 1.0)
+    clip_duration = min(duration, get_media_duration(video_path))
     filter_complex = ";".join(
         [
             scale_video_filter("0:v", video_spec, "base"),
-            f"[base]format=rgba,fade=t=in:st=0:d={duration * 0.3}:alpha=1,"
-            f"fade=t=out:st={max(duration - duration * 0.3, 0.1)}:d={duration * 0.3}:alpha=1[vout]",
+            f"[base]format=rgba,fade=t=in:st=0:d={clip_duration * 0.3}:alpha=1,"
+            f"fade=t=out:st={max(clip_duration - clip_duration * 0.3, 0.1)}:d={clip_duration * 0.3}:alpha=1[vout]",
         ]
     )
     return encode_with_filter(
@@ -166,6 +189,7 @@ def opacity_animation(
         filter_complex=filter_complex,
         map_targets=["[vout]", "0:a?"],
         spec=video_spec,
+        duration=clip_duration,
     )
 
 
@@ -177,11 +201,14 @@ def bounce_animation(
     spec: VideoSpec | None = None,
 ) -> Path:
     """Apply a subtle vertical bounce motion."""
+    video_spec = spec or DEFAULT_SPEC
+    total_frames = max(int(min(duration, get_media_duration(video_path)) * video_spec.fps), 1)
     amplitude = max(strength, 1.0)
-    return _animated_filter(
+    return _zoompan_pass(
         video_path,
         output_path,
-        f"zoompan=z=1.02:x='(iw-iw/zoom)/2':y='(ih-ih/zoom)/2+{amplitude}*sin(2*PI*on/{max(duration, 0.1)})'",
+        z_expr="1.04",
+        y_expr=f"ih/2-(ih/zoom/2)+{amplitude}*sin(2*PI*on/{total_frames})",
         spec=spec,
     )
 
@@ -194,11 +221,14 @@ def shake_animation(
     spec: VideoSpec | None = None,
 ) -> Path:
     """Apply a horizontal shake motion."""
+    video_spec = spec or DEFAULT_SPEC
+    total_frames = max(int(min(duration, get_media_duration(video_path)) * video_spec.fps), 1)
     amplitude = max(strength, 1.0)
-    return _animated_filter(
+    return _zoompan_pass(
         video_path,
         output_path,
-        f"zoompan=z=1.03:x='(iw-iw/zoom)/2+{amplitude}*sin(20*PI*on/{max(duration, 0.1)})':y='(ih-ih/zoom)/2'",
+        z_expr="1.06",
+        x_expr=f"iw/2-(iw/zoom/2)+{amplitude}*sin(20*PI*on/{total_frames})",
         spec=spec,
     )
 
@@ -212,11 +242,12 @@ def rotate_animation(
 ) -> Path:
     """Rotate the clip slightly over time."""
     video_spec = spec or DEFAULT_SPEC
+    clip_duration = min(duration, get_media_duration(video_path))
     angle = max(strength, 0.5)
     filter_complex = ";".join(
         [
             scale_video_filter("0:v", video_spec, "base"),
-            f"[base]rotate=PI*{angle}/180*sin(2*PI*t/{max(duration, 0.1)}):fillcolor=black@0.0[vout]",
+            f"[base]rotate=PI*{angle}/180*sin(2*PI*t/{max(clip_duration, 0.1)}):fillcolor=black@0.0[vout]",
         ]
     )
     return encode_with_filter(
@@ -225,6 +256,7 @@ def rotate_animation(
         filter_complex=filter_complex,
         map_targets=["[vout]", "0:a?"],
         spec=video_spec,
+        duration=clip_duration,
     )
 
 
@@ -237,8 +269,9 @@ def blur_animation(
 ) -> Path:
     """Animate blur in and out over the clip."""
     video_spec = spec or DEFAULT_SPEC
+    clip_duration = min(duration, get_media_duration(video_path))
     radius = max(int(strength), 1)
-    duration_value = max(duration, 0.1)
+    duration_value = max(clip_duration, 0.1)
     filter_complex = ";".join(
         [
             scale_video_filter("0:v", video_spec, "base"),
@@ -256,6 +289,7 @@ def blur_animation(
         filter_complex=filter_complex,
         map_targets=["[vout]", "0:a?"],
         spec=video_spec,
+        duration=clip_duration,
     )
 
 
@@ -265,23 +299,19 @@ def punch_in_cut(
     *,
     punch_at: float = 2.0,
     punch_duration: float = 0.45,
-    peak_zoom: float = 1.22,
+    peak_zoom: float = 1.35,
     spec: VideoSpec | None = None,
 ) -> Path:
-    """Apply a modern punch-in zoom cut at a specific timestamp (pattern interrupt)."""
-    video_spec = spec or DEFAULT_SPEC
-    start_frame = max(int(punch_at * video_spec.fps), 0)
-    span = max(int(punch_duration * video_spec.fps), 1)
-    end_frame = start_frame + span
-    zoom_delta = max(peak_zoom - 1.0, 0.05)
-    z_expr = (
-        f"if(between(on,{start_frame},{end_frame}),"
-        f"1+{zoom_delta}*sin(PI*(on-{start_frame})/{span}),1)"
-    )
-    return _animated_filter(
+    """Apply a punch-in hook at a specific timestamp."""
+    return apply_hook(
         video_path,
+        VideoHook(
+            hook_type="punch_in",
+            at_seconds=punch_at,
+            duration=punch_duration,
+            intensity=peak_zoom,
+        ),
         output_path,
-        f"zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
         spec=spec,
     )
 
@@ -292,23 +322,19 @@ def punch_out_cut(
     *,
     punch_at: float = 2.0,
     punch_duration: float = 0.45,
-    start_zoom: float = 1.22,
+    start_zoom: float = 1.35,
     spec: VideoSpec | None = None,
 ) -> Path:
-    """Apply a punch-out zoom cut that eases back to normal scale."""
-    video_spec = spec or DEFAULT_SPEC
-    start_frame = max(int(punch_at * video_spec.fps), 0)
-    span = max(int(punch_duration * video_spec.fps), 1)
-    end_frame = start_frame + span
-    zoom_delta = max(start_zoom - 1.0, 0.05)
-    z_expr = (
-        f"if(between(on,{start_frame},{end_frame}),"
-        f"1+{zoom_delta}*sin(PI*(1-(on-{start_frame})/{span})),1)"
-    )
-    return _animated_filter(
+    """Apply a punch-out hook at a specific timestamp."""
+    return apply_hook(
         video_path,
+        VideoHook(
+            hook_type="punch_out",
+            at_seconds=punch_at,
+            duration=punch_duration,
+            intensity=start_zoom,
+        ),
         output_path,
-        f"zoompan=z='{z_expr}':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'",
         spec=spec,
     )
 
@@ -318,20 +344,18 @@ def ken_burns_reveal(
     output_path: Path,
     *,
     duration: float | None = None,
-    zoom_end: float = 1.12,
+    zoom_end: float = 1.25,
     spec: VideoSpec | None = None,
 ) -> Path:
     """Slow Ken Burns zoom used in modern explainers and b-roll."""
     video_spec = spec or DEFAULT_SPEC
     clip_duration = duration or get_media_duration(video_path)
+    clip_duration = min(clip_duration, get_media_duration(video_path))
     total_frames = max(int(clip_duration * video_spec.fps), 1)
-    zoom_delta = max(zoom_end - 1.0, 0.02)
-    return _animated_filter(
+    zoom_delta = max(zoom_end - 1.0, 0.12)
+    return _zoompan_pass(
         video_path,
         output_path,
-        (
-            f"zoompan=z='min({zoom_end},1+{zoom_delta}*on/{total_frames})':"
-            f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)'"
-        ),
+        z_expr=f"1+{zoom_delta}*on/{total_frames}",
         spec=spec,
     )

@@ -47,7 +47,7 @@ def picture_in_picture(
             scale_video_filter("0:v", video_spec, "main"),
             (
                 f"[1:v]scale={pip_width}:{pip_height}:"
-                f"force_original_aspect_ratio=decrease,setsar=1[pip]"
+                f"force_original_aspect_ratio=decrease,setsar=1,fps={video_spec.fps}[pip]"
             ),
             f"[main][pip]overlay={x_expr}:{y_expr}[vout]",
         ]

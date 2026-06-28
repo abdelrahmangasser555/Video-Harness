@@ -10,6 +10,7 @@ from pathlib import Path
 import pytest
 
 from core.composition.animation.animation import ken_burns_reveal, punch_in_cut, zoom_in
+from core.composition.hooks.hooks import apply_hook, apply_hooks
 from core.composition.ffmpeg_comp import has_audio_stream, has_video_stream
 from core.composition.layouts.layouts import picture_in_picture, split_screen
 from core.composition.layouts.youtube_layout import youtube_speaker_animation_layout
@@ -24,7 +25,7 @@ from core.composition.transitions.transitions import (
 )
 from core.composition.ffmpeg_comp import get_media_duration
 from core.media.ffmpeg_utils import parse_video_info, require_ffprobe
-from core.models.composition import VideoSpec, YoutubeLayoutConfig
+from core.models.composition import VideoHook, VideoSpec, YoutubeLayoutConfig
 from tests.test_config import PROJECT_NAME
 
 # =============================================================================
@@ -98,13 +99,43 @@ TRANSITION_DEMOS: tuple[tuple[str, str], ...] = (
 TRANSITION_DURATION_SECONDS = 1.6
 
 # =============================================================================
-# ANIMATION DEMOS — in-clip motion (not clip-to-clip transitions)
+# ANIMATION DEMOS — full-clip motion (zoompan uses d=1 so video keeps playing)
 # =============================================================================
 GENERATE_ANIMATION_DEMOS = True
 PUNCH_IN_AT_SECONDS = 2.5
-PUNCH_IN_DURATION = 0.5
-PUNCH_IN_ZOOM = 1.24
-KEN_BURNS_ZOOM_END = 1.14
+PUNCH_IN_DURATION = 0.45
+PUNCH_IN_ZOOM = 1.45
+ZOOM_IN_STRENGTH = 0.35
+KEN_BURNS_ZOOM_END = 1.30
+
+# =============================================================================
+# HOOK DEMOS — timed pattern interrupts at specific seconds
+# Types: punch_in, crash_zoom, punch_out, slow_push, double_punch,
+#        shake, whip_shake, flash, zoom_pulse
+# =============================================================================
+GENERATE_HOOK_DEMOS = True
+GENERATE_INDIVIDUAL_HOOK_DEMOS = True
+
+# Stacked on one clip so you can scrub and compare intensities side-by-side.
+HOOK_SHOWCASE: tuple[dict[str, float | str], ...] = (
+    {"hook_type": "punch_in", "at_seconds": 0.5, "duration": 0.4, "intensity": 1.35},
+    {"hook_type": "crash_zoom", "at_seconds": 3.0, "duration": 0.35, "intensity": 1.55},
+    {"hook_type": "double_punch", "at_seconds": 5.5, "duration": 0.55, "intensity": 1.4},
+    {"hook_type": "slow_push", "at_seconds": 7.5, "duration": 1.2, "intensity": 1.28},
+    {"hook_type": "zoom_pulse", "at_seconds": 10.0, "duration": 0.8, "intensity": 1.32},
+    {"hook_type": "shake", "at_seconds": 12.0, "duration": 0.45, "shake_strength": 32.0},
+    {"hook_type": "whip_shake", "at_seconds": 14.0, "duration": 0.4, "shake_strength": 40.0},
+    {"hook_type": "flash", "at_seconds": 16.0, "duration": 0.18, "intensity": 1.65},
+    {"hook_type": "punch_out", "at_seconds": 18.0, "duration": 0.5, "intensity": 1.42},
+)
+
+INDIVIDUAL_HOOK_DEMOS: tuple[tuple[str, dict[str, float | str]], ...] = (
+    ("hook_punch_in_strong.mp4", {"hook_type": "punch_in", "at_seconds": 2.0, "duration": 0.45, "intensity": 1.5}),
+    ("hook_crash_zoom.mp4", {"hook_type": "crash_zoom", "at_seconds": 2.0, "duration": 0.35, "intensity": 1.65}),
+    ("hook_slow_push.mp4", {"hook_type": "slow_push", "at_seconds": 1.0, "duration": 2.0, "intensity": 1.35}),
+    ("hook_shake.mp4", {"hook_type": "shake", "at_seconds": 2.0, "duration": 0.5, "shake_strength": 36.0}),
+    ("hook_flash.mp4", {"hook_type": "flash", "at_seconds": 2.0, "duration": 0.2, "intensity": 1.7}),
+)
 
 # =============================================================================
 # FINAL OUTPUT
@@ -298,8 +329,8 @@ def test_phase4_composition(ensured_test_project: Path, repo_root: Path) -> None
 
         zoom_path = zoom_in(
             speaker_video,
-            duration=min(work_duration, 6.0),
-            strength=0.22,
+            duration=min(work_duration, 8.0),
+            strength=ZOOM_IN_STRENGTH,
             output_path=output_dir / "animation_zoom_in.mp4",
             spec=spec,
         )
@@ -308,11 +339,34 @@ def test_phase4_composition(ensured_test_project: Path, repo_root: Path) -> None
         ken_path = ken_burns_reveal(
             speaker_video,
             output_dir / "animation_ken_burns.mp4",
-            duration=min(work_duration, 8.0),
+            duration=min(work_duration, 10.0),
             zoom_end=KEN_BURNS_ZOOM_END,
             spec=spec,
         )
         _track("animation_ken_burns.mp4", ken_path)
+
+    hook_entries: list[dict[str, float | str]] = []
+    if GENERATE_HOOK_DEMOS:
+        showcase_hooks = [VideoHook(**entry) for entry in HOOK_SHOWCASE]  # type: ignore[arg-type]
+        hooks_path = apply_hooks(
+            speaker_video,
+            showcase_hooks,
+            output_dir / "hooks_showcase.mp4",
+            spec=spec,
+        )
+        _track("hooks_showcase.mp4", hooks_path, min_duration=12.0)
+        hook_entries = [entry.copy() for entry in HOOK_SHOWCASE]
+
+        if GENERATE_INDIVIDUAL_HOOK_DEMOS:
+            for filename, entry in INDIVIDUAL_HOOK_DEMOS:
+                hook = VideoHook(**entry)  # type: ignore[arg-type]
+                path = apply_hook(
+                    speaker_video,
+                    hook,
+                    output_dir / filename,
+                    spec=spec,
+                )
+                _track(filename, path)
 
     report = {
         "tests_passed": True,
@@ -333,6 +387,7 @@ def test_phase4_composition(ensured_test_project: Path, repo_root: Path) -> None
         },
         "generated_files": generated,
         "durations": durations,
+        "hooks_showcase": hook_entries,
     }
     report_path = output_dir / REPORT_NAME
     report_path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")

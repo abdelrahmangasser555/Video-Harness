@@ -105,6 +105,34 @@ class ProjectComposition(BaseModel):
     model_config = {"arbitrary_types_allowed": True}
 
 
+HookType = Literal[
+    "punch_in",
+    "crash_zoom",
+    "punch_out",
+    "slow_push",
+    "double_punch",
+    "shake",
+    "whip_shake",
+    "flash",
+    "zoom_pulse",
+]
+
+
+class VideoHook(BaseModel):
+    """Timed pattern-interrupt effect applied at a specific second in a clip."""
+
+    hook_type: HookType
+    at_seconds: float = Field(ge=0.0)
+    duration: float = Field(default=0.35, gt=0.0)
+    intensity: float = Field(
+        default=1.35,
+        gt=1.0,
+        le=2.0,
+        description="Peak zoom multiplier for zoom-style hooks.",
+    )
+    shake_strength: float = Field(default=28.0, gt=0.0)
+
+
 class YoutubeLayoutConfig(BaseModel):
     """Timing and layout options for ``youtube_speaker_animation_layout``."""
 
