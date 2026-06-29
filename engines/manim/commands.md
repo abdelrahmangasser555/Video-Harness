@@ -51,6 +51,7 @@ components/
     transitions/
     shapes/
     utilities/
+    wrappers/
   extended/          # per-project experiments (gitignored)
     <project_name>/
       <category>/
@@ -82,11 +83,14 @@ uv run python scripts/sync_component_renders.py
 |------|-------------|
 | `--quality` | Manim quality flag (default `m`) |
 | `--only` | Single component name, e.g. `fade_in_title` |
+| `--variant` | Single preview variant, e.g. `grid_bg` (requires `PREVIEW_VARIANTS` on component) |
 | `--category` | Limit to `animations`, `transitions`, or `shapes` |
 
 Output: `components/renders/<component_name>/preview.mp4` and `props.json` (the props used for that preview).
 
-Utilities (no preview video) are skipped.
+Components with `PREVIEW_VARIANTS` also emit `preview_<variant>.mp4` and `props_<variant>.json` per variant.
+
+Utilities and wrappers (no preview video) are skipped.
 
 ### Promote extended → verified
 
@@ -125,14 +129,17 @@ uv run python -m core.scenes.rerender --project project_test_001
 | Name | Category | Purpose |
 |------|----------|---------|
 | `fade_in_title` | animations | Title + subtitle with Write, grid/dotted bg, optional zoom punch |
+| `dual_column_lists` | animations | Two tinted columns (adv/dis or any pair) with timed/sequential Write |
+| `comparison_list` | animations | Benchmark table — boolean, rank, or number rows at explicit times |
 | `equation_step` | animations | LaTeX equation write-in |
-| `pulse_highlight` | animations | Scale pulse on mobject |
 | `slide_up` | transitions | Fade in from below |
 | `jump_in` | transitions | Bounce scale entrance |
 | `glide_to` | transitions | Move between positions |
 | `labeled_arrow` | shapes | Arrow + label group |
 | `backgrounds` | utilities | Solid / grid / dotted full-frame backgrounds |
 | `zoom_in_on_text` | utilities | Cinematic zoom punch after text appears |
+| `timed_reveal` | utilities | Absolute-time or sequential Write scheduling |
+| `background_wrapper` | wrappers | Mix-in background props (none/solid/grid/dotted) for any animation |
 | `axes_helper` | utilities | Styled Axes builder |
 | `calculus_labels` | utilities | Derivative / integral LaTeX strings |
 | `interpolation` | utilities | lerp, smoothstep, clamp |

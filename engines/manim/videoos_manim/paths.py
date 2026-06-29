@@ -15,4 +15,4 @@ TEMPLATES_DIR = ENGINE_ROOT / "templates"
 VERIFIED_TEMPLATES_DIR = TEMPLATES_DIR / "verified"
 EXTENDED_TEMPLATES_DIR = TEMPLATES_DIR / "extended"
 
-COMPONENT_CATEGORIES = ("animations", "transitions", "shapes", "utilities")
+COMPONENT_CATEGORIES = ("animations", "transitions", "shapes", "utilities", "wrappers")

@@ -40,3 +40,56 @@ def test_build_fade_in_title_with_grid() -> None:
 def test_build_fade_in_title_dotted() -> None:
     card = build_fade_in_title(FadeInTitleProps(background_style="dotted"))
     assert card.background is not None
+
+
+def test_dual_column_build() -> None:
+    from components.verified.animations.dual_column_lists import (
+        DualColumnListsProps,
+        build_dual_column_lists,
+    )
+
+    card = build_dual_column_lists(
+        DualColumnListsProps(
+            left_items=[{"text": "A"}],
+            right_items=[{"text": "B"}],
+        )
+    )
+    assert len(card.left.item_mobjects) == 1
+    assert len(card.right.item_mobjects) == 1
+
+
+def test_comparison_formatters() -> None:
+    from components.verified.animations.comparison_list import (
+        ComparisonListProps,
+        ParsedCellValue,
+        _format_boolean,
+        _format_rank,
+    )
+
+    props = ComparisonListProps()
+    assert _format_boolean("yes", props)[0] == "✓"
+    assert _format_boolean("no", props)[0] == "✗"
+    assert _format_boolean("yes", props)[2] == "#1E293B"  # neutral cell fill
+    assert _format_rank(ParsedCellValue(raw="high", display="high"), {})[0] == "High"
+    assert _format_rank(ParsedCellValue(raw="none", display="none"), {})[2] == "#64748B"
+
+
+def test_comparison_build() -> None:
+    from components.verified.animations.comparison_list import (
+        ComparisonListProps,
+        build_comparison_list,
+    )
+
+    card = build_comparison_list(
+        ComparisonListProps(
+            rows=[
+                {
+                    "label": "Test",
+                    "value_type": "boolean",
+                    "values": ["yes", "no"],
+                    "at_seconds": 1.0,
+                }
+            ]
+        )
+    )
+    assert len(card.rows) == 1
