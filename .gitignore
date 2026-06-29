@@ -81,6 +81,7 @@ projects/**/out/.engine_scratch/
 engines/**/.venv/
 engines/**/venv/
 engines/manim/**/.manim_media/
+engines/manim/media/
 engines/manim/components/extended/**
 !engines/manim/components/extended/README.md
 engines/manim/templates/extended/**
