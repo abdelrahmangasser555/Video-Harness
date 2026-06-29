@@ -1,0 +1,30 @@
+{
+  "id": "chapter_intro",
+  "engine": "manim",
+  "source_path": "engines\\manim\\projects\\project_test_001\\chapter_intro.py",
+  "timeline": {
+    "start_at_seconds": 4.5,
+    "playback_rate": 1.0,
+    "sync_mode": "speech"
+  },
+  "transition": {
+    "in": "fade",
+    "out": "fade",
+    "duration_seconds": 0.5
+  },
+  "props": {
+    "headline": "Key Insight",
+    "subtitle": "Why this matters",
+    "accentColor": "#3B82F6",
+    "holdSeconds": 1.5
+  },
+  "render": {
+    "path": "projects\\project_test_001\\scenes\\chapter_intro\\render.mp4",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "checksum": "28f59e1846adafbd3f746e10bc47a5af41ad26d7eb9e0d5bacbc4e16c843e24c",
+    "rendered_at": "2026-06-29T02:56:27.022912Z"
+  },
+  "ai_provider": null
+}

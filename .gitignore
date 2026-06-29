@@ -70,10 +70,8 @@ projects/**/*.gif
 projects/**/*.webp
 projects/**/*.srt
 
-# Scene render outputs — only render.mp4 is allowed in scene folders
+# Scene render output — only render.mp4 is gitignored inside scene folders
 projects/**/scenes/**/render.mp4
-projects/**/scenes/**/*
-!projects/**/scenes/**/config.json
 
 # Pipeline caches (never inside scene folders)
 projects/**/out/.scene_cache/
