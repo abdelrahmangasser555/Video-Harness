@@ -1,0 +1,76 @@
+{
+  "background_style": "none",
+  "background_color": "#0F172A",
+  "grid_color": "#475569",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Custom rank labels",
+  "column_headers": [
+    "Models",
+    "Gemini",
+    "Opus",
+    "Fable"
+  ],
+  "rows": [
+    {
+      "label": "Reasoning",
+      "value_type": "text",
+      "values": [
+        "Best-in-class",
+        "Good",
+        "Fair"
+      ],
+      "label_at_seconds": 0.5,
+      "at_seconds": 2.2
+    },
+    {
+      "label": "Speed",
+      "value_type": "rank",
+      "rank_labels": {
+        "high": "Blazing",
+        "medium": "Steady",
+        "low": "Slow"
+      },
+      "values": [
+        {
+          "value": "high",
+          "label": "Blazing"
+        },
+        {
+          "value": "medium",
+          "label": "Steady"
+        },
+        {
+          "value": "low",
+          "label": "Slow"
+        }
+      ],
+      "label_at_seconds": 1.0,
+      "at_seconds": 3.0
+    },
+    {
+      "label": "Notes",
+      "value_type": "text",
+      "values": [
+        "Ship it",
+        "Maybe",
+        "Wait"
+      ],
+      "label_at_seconds": 1.5,
+      "at_seconds": 3.8
+    }
+  ],
+  "timing_mode": "sequential",
+  "fade_run_time": 0.7,
+  "grid_draw_run_time": 1.0,
+  "title_fade_run_time": 0.75,
+  "header_fade_run_time": 0.65,
+  "row_height": 0.92,
+  "font_size": 28,
+  "header_font_size": 32,
+  "title_font_size": 40,
+  "label_color": "#E2E8F0",
+  "number_color": "#38BDF8",
+  "table_width": 11.5,
+  "top_buff": 0.65
+}

@@ -1,0 +1,86 @@
+{
+  "background_style": "none",
+  "background_color": "#0F172A",
+  "grid_color": "#475569",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Staggered cells (scene time)",
+  "column_headers": [
+    "Models",
+    "Gemini",
+    "Opus",
+    "Fable"
+  ],
+  "rows": [
+    {
+      "label": "Reasoning",
+      "value_type": "number",
+      "values": [
+        {
+          "value": "5.5",
+          "at_seconds": 5.0
+        },
+        {
+          "value": "x",
+          "at_seconds": 6.0
+        },
+        {
+          "value": "4.2",
+          "at_seconds": 7.0
+        }
+      ],
+      "label_at_seconds": 3.5
+    },
+    {
+      "label": "Speed",
+      "value_type": "rank",
+      "values": [
+        {
+          "value": "high",
+          "at_seconds": 8.0
+        },
+        {
+          "value": "medium",
+          "at_seconds": 9.0
+        },
+        {
+          "value": "low",
+          "at_seconds": 10.0
+        }
+      ],
+      "label_at_seconds": 4.0
+    },
+    {
+      "label": "Multimodal",
+      "value_type": "boolean",
+      "values": [
+        {
+          "value": "yes",
+          "at_seconds": 11.0
+        },
+        {
+          "value": "yes",
+          "at_seconds": 12.0
+        },
+        {
+          "value": "no",
+          "at_seconds": 13.0
+        }
+      ],
+      "label_at_seconds": 4.5
+    }
+  ],
+  "timing_mode": "absolute",
+  "fade_run_time": 0.7,
+  "grid_draw_run_time": 1.0,
+  "title_fade_run_time": 0.75,
+  "header_fade_run_time": 0.65,
+  "row_height": 0.92,
+  "font_size": 28,
+  "header_font_size": 32,
+  "title_font_size": 40,
+  "label_color": "#E2E8F0",
+  "number_color": "#38BDF8",
+  "table_width": 11.5,
+  "top_buff": 0.65
+}

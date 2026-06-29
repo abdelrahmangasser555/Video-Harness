@@ -89,6 +89,7 @@ engines/manim/templates/extended/**
 engines/manim/components/renders/**
 !engines/manim/components/renders/**/
 !engines/manim/components/renders/**/props.json
+!engines/manim/components/renders/**/props_*.json
 engines/manim/components/renders/.scratch/
 engines/ai/node_modules/
 engines/ai/dist/

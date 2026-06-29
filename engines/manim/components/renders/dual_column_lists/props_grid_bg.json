@@ -1,0 +1,41 @@
+{
+  "background_style": "grid",
+  "background_color": "#0B1220",
+  "grid_color": "#1E293B",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Build vs Buy",
+  "left_title": "Advantages",
+  "right_title": "Disadvantages",
+  "left_color": "#22C55E",
+  "right_color": "#EF4444",
+  "panel_opacity": 0.14,
+  "panel_fill": "#0F172A",
+  "divider_opacity": 0.32,
+  "divider_color": "#94A3B8",
+  "timing_mode": "sequential",
+  "sequential_gap": 0.45,
+  "write_run_time": 0.6,
+  "line_draw_run_time": 0.85,
+  "font_size": 32,
+  "header_font_size": 40,
+  "title_font_size": 46,
+  "top_buff": 0.55,
+  "title_buff": 0.42,
+  "left_items": [
+    {
+      "text": "Fast to ship"
+    },
+    {
+      "text": "Easy to reuse"
+    }
+  ],
+  "right_items": [
+    {
+      "text": "Needs polish"
+    },
+    {
+      "text": "More moving parts"
+    }
+  ]
+}
