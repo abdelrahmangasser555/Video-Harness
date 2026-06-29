@@ -81,6 +81,14 @@ projects/**/out/.engine_scratch/
 engines/**/.venv/
 engines/**/venv/
 engines/manim/**/.manim_media/
+engines/manim/components/extended/**
+!engines/manim/components/extended/README.md
+engines/manim/templates/extended/**
+!engines/manim/templates/extended/README.md
+engines/manim/components/renders/**
+!engines/manim/components/renders/**/
+!engines/manim/components/renders/**/props.json
+engines/manim/components/renders/.scratch/
 engines/ai/node_modules/
 engines/ai/dist/
 engines/ai/.env

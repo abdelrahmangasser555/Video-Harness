@@ -1,0 +1,10 @@
+{
+  "headline": "Fade In Title",
+  "subtitle": "Verified component",
+  "accent_color": "#3B82F6",
+  "subtitle_color": "#E5E7EB",
+  "headline_font_size": 64,
+  "subtitle_font_size": 36,
+  "buff": 0.5,
+  "run_time": 0.8
+}

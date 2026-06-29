@@ -1,0 +1,6 @@
+{
+  "latex": "\\frac{d}{dx}x^n = nx^{n-1}",
+  "color": "#F8FAFC",
+  "font_size": 48,
+  "run_time": 1.0
+}

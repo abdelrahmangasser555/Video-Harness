@@ -1,0 +1,154 @@
+# Manim engine commands
+
+All commands run from `engines/manim/` unless noted.
+
+```bash
+cd engines/manim
+```
+
+---
+
+## Environment
+
+| Command | Description |
+|---------|-------------|
+| `uv sync` | Install / update the Manim Python environment |
+
+---
+
+## Project scenes
+
+Render a scene for a VideoOS project (called by backend adaptor or manually):
+
+```bash
+uv run python scripts/render_scene.py \
+  --project project_test_001 \
+  --scene chapter_intro \
+  --props projects/project_test_001/props/chapter_intro.json \
+  --output ../../projects/project_test_001/scenes/chapter_intro/render.mp4 \
+  --quality m
+```
+
+| Flag | Description |
+|------|-------------|
+| `--project` | VideoOS project name |
+| `--scene` | Scene id (matches `projects/<project>/<scene>.py`) |
+| `--props` | JSON props file (optional) |
+| `--output` | Destination `render.mp4` path |
+| `--media-dir` | Scratch folder for Manim media (optional) |
+| `--quality` | `l` / `m` / `h` / `p` / `k` (default `m` = 720p30) |
+
+---
+
+## Component library
+
+### Library layout
+
+```text
+components/
+  verified/          # production components (tracked in git)
+    animations/
+    transitions/
+    shapes/
+    utilities/
+  extended/          # per-project experiments (gitignored)
+    <project_name>/
+      <category>/
+  renders/           # preview videos per component (gitignored mp4)
+    <component_name>/
+      preview.mp4
+templates/
+  verified/          # large multi-step sequences
+  extended/          # per-project templates (gitignored)
+```
+
+**Rules**
+
+- Scenes should compose **verified components** — do not reimplement logic inline when a component exists.
+- New reusable pieces start in `extended/<project>/` for that project only.
+- Promote to `verified/` when ready for global use.
+- Each component module documents props in its top docstring and exposes a `*Props` dataclass.
+- Components with `PreviewScene` must also export `PREVIEW_PROPS` (used for `renders/<name>/props.json`).
+
+### Sync component preview renders
+
+Re-render all verified component preview videos (medium quality by default):
+
+```bash
+uv run python scripts/sync_component_renders.py
+```
+
+| Flag | Description |
+|------|-------------|
+| `--quality` | Manim quality flag (default `m`) |
+| `--only` | Single component name, e.g. `fade_in_title` |
+| `--category` | Limit to `animations`, `transitions`, or `shapes` |
+
+Output: `components/renders/<component_name>/preview.mp4` and `props.json` (the props used for that preview).
+
+Utilities (no preview video) are skipped.
+
+### Promote extended → verified
+
+```bash
+uv run python scripts/promote_to_verified.py \
+  --kind component \
+  --category animations \
+  --name my_custom_card \
+  --project project_test_001
+```
+
+Template promotion:
+
+```bash
+uv run python scripts/promote_to_verified.py \
+  --kind template \
+  --name chapter_full_reveal \
+  --project project_test_001
+```
+
+---
+
+## Backend integration
+
+Rerender project scenes from the backend:
+
+```bash
+cd backend
+uv run python -m core.scenes.rerender --project project_test_001
+```
+
+---
+
+## Verified components (initial set)
+
+| Name | Category | Purpose |
+|------|----------|---------|
+| `fade_in_title` | animations | Two-line title fade/slide in |
+| `equation_step` | animations | LaTeX equation write-in |
+| `pulse_highlight` | animations | Scale pulse on mobject |
+| `slide_up` | transitions | Fade in from below |
+| `jump_in` | transitions | Bounce scale entrance |
+| `glide_to` | transitions | Move between positions |
+| `labeled_arrow` | shapes | Arrow + label group |
+| `axes_helper` | utilities | Styled Axes builder |
+| `calculus_labels` | utilities | Derivative / integral LaTeX strings |
+| `interpolation` | utilities | lerp, smoothstep, clamp |
+| `props_merge` | utilities | Prop dataclass helpers |
+
+---
+
+## Importing in scene code
+
+```python
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # engines/manim
+
+from components.verified.animations.fade_in_title import (
+    FadeInTitleProps,
+    build_fade_in_title,
+    play_fade_in_title,
+)
+```

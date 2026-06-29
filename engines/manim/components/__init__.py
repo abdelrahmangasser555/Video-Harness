@@ -1,0 +1,1 @@
+"""VideoOS Manim component library."""

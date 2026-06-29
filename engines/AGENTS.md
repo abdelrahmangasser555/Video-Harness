@@ -37,11 +37,14 @@ engines/
 
 Each engine has its **own isolated environment** (separate from `backend/`):
 
-| Engine   | Stack              | Environment manager |
-|----------|--------------------|---------------------|
-| Remotion | React, TypeScript  | npm (not set up yet) |
-| Manim    | Python, Manim CE   | uv (`engines/manim/`) |
-| AI       | TypeScript, Node   | npm (`engines/ai/`) |
+| Engine   | Stack              | Environment manager | Commands |
+|----------|--------------------|---------------------|----------|
+| Remotion | React, TypeScript  | npm (not set up yet) | [`remotion/commands.md`](remotion/commands.md) |
+| Manim    | Python, Manim CE   | uv (`engines/manim/`) | [`manim/commands.md`](manim/commands.md) |
+| AI       | TypeScript, Node   | npm (`engines/ai/`) | [`ai/commands.md`](ai/commands.md) |
+
+> **Agent note:** each engine folder has a `commands.md` with every CLI command for that
+> engine. Update it when adding scripts or changing flags.
 
 ---
 
@@ -100,22 +103,42 @@ Scene JSON in the VideoOS project references `source_path` pointing here.
 **Project code layout:**
 
 ```text
-engines/manim/projects/<project_name>/
-  <scene_id>.py        # Manim Scene class
-  props/               # optional per-scene prop JSON written before render
+engines/manim/
+  commands.md              # all CLI commands — keep updated
+  components/
+    verified/              # production library (animations, transitions, shapes, utilities)
+    extended/<project>/    # per-project experiments (gitignored)
+    renders/<name>/        # component preview videos (gitignored)
+  templates/
+    verified/              # large multi-step sequences
+    extended/<project>/    # gitignored
+  projects/<project_name>/
+    <scene_id>.py
 ```
 
-**Render command (from `engines/manim/`):**
+Scenes must **compose verified components** instead of reimplementing primitives. New
+reusable pieces start in `extended/<project>/` and promote to `verified/` via
+`scripts/promote_to_verified.py`.
+
+**Commands:** see [`commands.md`](manim/commands.md)
+
+**Render a project scene:**
 
 ```bash
 uv run python scripts/render_scene.py \
   --project project_test_001 \
   --scene chapter_intro \
-  --props path/to/props.json \
+  --props projects/project_test_001/props/chapter_intro.json \
   --output path/to/render.mp4
 ```
 
-**Status:** Python environment initialized with uv.
+**Sync component preview renders (medium quality):**
+
+```bash
+uv run python scripts/sync_component_renders.py
+```
+
+**Status:** Python environment initialized; component library scaffold in place.
 
 ---
 
