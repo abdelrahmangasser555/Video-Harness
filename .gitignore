@@ -70,9 +70,24 @@ projects/**/*.gif
 projects/**/*.webp
 projects/**/*.srt
 
-# Scene render outputs (scene config.json remains tracked)
+# Scene render outputs — only render.mp4 is allowed in scene folders
 projects/**/scenes/**/render.mp4
-projects/**/scenes/**/thumbnail.png
+projects/**/scenes/**/*
+!projects/**/scenes/**/config.json
+
+# Pipeline caches (never inside scene folders)
+projects/**/out/.scene_cache/
+projects/**/out/.engine_scratch/
+
+# --- Engine environments ---
+engines/**/.venv/
+engines/**/venv/
+engines/manim/**/.manim_media/
+engines/ai/node_modules/
+engines/ai/dist/
+engines/ai/.env
+engines/remotion/node_modules/
+engines/remotion/dist/
 
 # --- Shared assets (binary media) ---
 assets/**/*

@@ -1,0 +1,18 @@
+[project]
+name = "videoos-manim"
+version = "0.1.0"
+description = "VideoOS Manim rendering engine"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "manim>=0.19.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

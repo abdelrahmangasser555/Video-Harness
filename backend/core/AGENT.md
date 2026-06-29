@@ -6,11 +6,52 @@ VideoOS is an AI-powered video production system. The backend orchestrates media
 backend/
 engines/remotion/
 engines/manim/
+engines/ai/
 projects/
 assets/
 ```
 
-## Core Utilities
+**Engines guide:** [`engines/AGENTS.md`](../../engines/AGENTS.md) — what each engine does,
+scene JSON contract, props, adaptor, and rerender workflow.
+
+---
+
+## Canonical pipeline (three steps)
+
+Implemented in `core/pipeline/canon.py`. Full narrative in root [`AGENTS.md`](../../AGENTS.md).
+
+| Step | Input | Output | Rules |
+|------|-------|--------|-------|
+| **1 — Assembly** | `raw/` clips | `out/assembled.mp4` | Transcribe each raw clip **before** merge to determine sequence. One file only. |
+| **2 — Editing** | `assembled.mp4` + transcript | `out/edited.mp4` | Pauses, filler, camera/split-screen sync with speech. No scenes. One file only. |
+| **3 — Final** | `edited.mp4` + scene plan | `out/final.mp4` | Plan → render scenes → compose. One file only. |
+
+### What reruns when something changes
+
+- **Edit changes** → re-run Step 2 and Step 3. `edited.mp4` is replaced; `final.mp4` rebuilt from it.
+- **Scene props / timing / duration** → re-render affected `scenes/<id>/render.mp4`, re-compose `final.mp4` only. **`edited.mp4` is never touched.**
+- **Assembly / raw changes** → re-run all three steps.
+
+### Project modes (`ProjectMode`)
+
+- `standard` — raw video → assembled → edited → final
+- `voiceover` — no raw video; `out/voiceover.mp3` + scenes → final
+- `fully_animated` — no assembled/edited; scenes only → final
+
+### Scene folder rule (single source of truth)
+
+Each `projects/<name>/scenes/<id>/` contains **only**:
+
+```text
+config.json    # tracked — timeline, props, engine reference
+render.mp4     # gitignored — the only render artifact
+```
+
+On rerender, `core/scenes/cleanup.py` deletes all other files and directories in that folder
+(including the previous `render.mp4`) before the engine runs. Caches and scratch output live in
+`out/.scene_cache/` and `out/.engine_scratch/` — never inside the scene folder.
+
+---
 
 Core utilities are the **canonical reusable functions** of VideoOS.
 
@@ -18,6 +59,7 @@ Core utilities are the **canonical reusable functions** of VideoOS.
 - Core utilities are **engine-independent**.
 - Core utilities must **never** depend on Remotion internals.
 - Core utilities must **never** depend on Manim internals.
+- `core/scenes/` **orchestrates** engines via subprocess; it must not import engine packages.
 
 Core utilities operate only on:
 
@@ -147,29 +189,40 @@ Example:
 
 ## Scenes
 
-Scenes are configurable. Each scene owns `config.json`.
+Each scene is configured in `projects/<name>/scenes/<id>/config.json`. The engine source
+code lives in `engines/<engine>/projects/<name>/`. See [`engines/AGENTS.md`](../../engines/AGENTS.md).
 
-Example:
+**Render output:** exactly one file — `scenes/<id>/render.mp4`. When props or timing change,
+rerender replaces it; all stale partials and caches are removed automatically.
+
+Rerender command:
+
+```bash
+cd backend
+uv run python -m core.scenes.rerender --project <name>
+```
+
+Example `config.json`:
 
 ```json
 {
-  "engine": "remotion",
-  "entry": "scene.tsx",
-  "props": {
-    "title": {
-      "type": "string",
-      "value": "Revenue"
-    },
-    "theme": {
-      "type": "select",
-      "options": ["dark", "light"],
-      "value": "dark"
-    }
+  "id": "chapter_intro",
+  "engine": "manim",
+  "source_path": "engines/manim/projects/project_test_001/chapter_intro.py",
+  "timeline": { "start_at_seconds": 4.5, "playback_rate": 1.0, "sync_mode": "speech" },
+  "transition": { "in": "fade", "out": "fade", "duration_seconds": 0.5 },
+  "props": { "headline": "Key Insight", "accentColor": "#3B82F6" },
+  "render": {
+    "path": "projects/project_test_001/scenes/chapter_intro/render.mp4",
+    "width": 1920,
+    "height": 1080,
+    "fps": 30
   }
 }
 ```
 
-Scene props should always describe editable configuration. Future dashboard applications will modify props and trigger rerenders. The rendered scene replaces the previous render.
+Scene props are the primary customization surface. Future dashboard UIs edit props and
+trigger rerender without touching engine source.
 
 ---
 
@@ -404,4 +457,25 @@ in short-form and YouTube edits:
 Configure via `VideoHook` in `core/models/composition.py`. Apply with `apply_hook()` or
 `apply_hooks()` (multiple hooks in one pass). The Phase 4 test writes `hooks_showcase.mp4`
 with hooks at staggered intervals and different intensities.
+
+---
+
+## Scenes and engines (Phase 5)
+
+Scene **metadata** lives in `projects/<name>/scenes/`. Scene **code** lives in
+`engines/<engine>/projects/<name>/`. See [`engines/AGENTS.md`](../../engines/AGENTS.md).
+
+- `core/scenes/models.py` — `ProjectSceneConfig`, timeline, props, render info
+- `core/scenes/adaptor.py` — dispatch render to manim / ai / remotion
+- `core/scenes/rerender.py` — detect JSON changes, rerender, update checksum
+
+Rerender command:
+
+```bash
+cd backend
+uv run python -m core.scenes.rerender --project project_test_001
+```
+
+Timeline placement and transitions are applied by composition utilities after render —
+not by engines.
 

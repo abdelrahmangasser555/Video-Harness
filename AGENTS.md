@@ -2,7 +2,7 @@
 
 VideoOS is an AI-powered video production system. It turns raw footage into structured, editable projects and eventually into polished branded videos with animations, transitions, and scene planning.
 
-This document is the **top-level guide** for agents working anywhere in the repository. Backend-specific rules also live in `backend/AGENTS.md` and `backend/core/AGENT.md`.
+This document is the **top-level guide** for agents working anywhere in the repository. Backend-specific rules live in `backend/AGENTS.md` and `backend/core/AGENT.md`. Engine rules live in [`engines/AGENTS.md`](engines/AGENTS.md).
 
 ---
 
@@ -10,49 +10,127 @@ This document is the **top-level guide** for agents working anywhere in the repo
 
 ```text
 personal video automation/
-  AGENTS.md                 # this file — project vision and pipeline outline
+  AGENTS.md                 # this file — project vision and pipeline
   backend/                  # Python orchestration, media utilities, tests
     core/                   # canonical reusable functions (engine-independent)
-    engines/                # rendering engines (Remotion, Manim) — isolated
-    integrations/           # external APIs (Gemini, etc.)
+    integrations/
     tests/
-    main.py                 # dependency validation entrypoint
     pyproject.toml
-    uv.lock
+  engines/                  # rendering engines — see engines/AGENTS.md
+    remotion/               # React UI & motion graphics (not initialized yet)
+    manim/                  # Python / Manim CE
+    ai/                     # TypeScript / Node AI assets
   projects/                 # declarative video projects (one folder per video)
-    project_xxx/
-      config.json           # style, branding, input, transcript, assembly intent
-      raw/                  # source footage (gitignored media)
-      plan.json / plan.md   # generated edit and animation plan
-      scenes/               # per-scene configs and renders
-      out/                  # generated artifacts (gitignored)
   assets/                   # shared branding assets
 ```
 
-### Project folder rules
+---
 
-- Projects are **declarative specifications**, not timelines or render compositions.
-- Projects describe **intent**; videos under `out/` are **compiled artifacts**.
-- Only JSON specs and `scenes/` metadata are tracked in git; `raw/`, `out/`, and media files are ignored.
-- Each project owns an `out/` directory for all generated files.
+## The three production steps (canonical pipeline)
 
-### Typical `out/` artifacts
+Every standard talking-head or screen-recording project follows **three steps**. Each step
+produces **one source of truth** — never duplicate or fork canonical files in place.
 
 ```text
-assembled.mp4          # canonical merged source (Phase 1–2)
-edited.mp4             # cleaned cut (future Phase 3)
-transcript.srt
+  STEP 1 — ASSEMBLY          STEP 2 — EDITING           STEP 3 — FINAL
+  ─────────────────          ────────────────           ──────────────
+  raw/ clips                 assembled.mp4              edited.mp4
+       │                          │                          │
+       ▼                          ▼                          ▼
+  per-clip transcript        pause/filler cut           plan + scenes
+  (order & sequence)         layout sync w/ speech      render scenes
+       │                     camera / split screen      compose final.mp4
+       ▼                          │                          │
+  assembled.mp4              edited.mp4                 final.mp4
+```
+
+### Step 1 — Assembly
+
+**Input:** `raw/` footage  
+**Output:** `out/assembled.mp4` (single canonical file)
+
+Before merging clips, **transcribe each raw video** so the system knows:
+
+- Clip order and who comes before whom
+- Per-clip speech content for sequencing decisions
+
+Then merge into one unedited `assembled.mp4`. No polish edits, no animations, no branding.
+
+Supporting artifacts: `transcript.json`, `words.json`, `video_structure.json`, etc.
+
+### Step 2 — Editing
+
+**Input:** `out/assembled.mp4` + transcript artifacts  
+**Output:** `out/edited.mp4` (single canonical file)
+
+Content cleanup and layout sync:
+
+- Remove pauses, filler, dead air
+- Camera transitions and movements
+- Split screen / PiP shown at the right time aligned with speech
+- **No** animation scenes, **no** motion graphics
+
+`assembled.mp4` is preserved and never overwritten.
+
+### Step 3 — Final
+
+**Input:** `out/edited.mp4` + scene plan  
+**Output:** `out/final.mp4` (single canonical file)
+
+Between Step 2 and Step 3:
+
+1. **Plan** — what animations, where, how (synced to speech), props, transitions
+2. **Render scenes** — engines produce `scenes/<id>/render.mp4` only
+3. **Compose** — backend places scene renders on the `edited.mp4` timeline → `final.mp4`
+
+### Dependency rules (critical)
+
+| You change… | What reruns | What is untouched |
+|-------------|-------------|---------------------|
+| Raw footage or assembly config | Step 1 → 2 → 3 | — |
+| Edit decisions (pauses, cuts) | Step 2 → 3 | Scene JSON / engine code |
+| Scene props, timing, duration | Step 3 only | `edited.mp4` |
+| Scene engine source code | That scene render → Step 3 compose | `edited.mp4` |
+
+There is always **exactly one** `assembled.mp4`, **one** `edited.mp4`, and **one** `final.mp4`
+per project under `out/`.
+
+### Project modes without raw video
+
+| Mode | Base timeline | Path to final |
+|------|---------------|---------------|
+| **Standard** | `raw/` → assembled → edited | edited + scenes → final |
+| **Voiceover** | `out/voiceover.mp3` (no assembled/edited) | voice + scenes → final |
+| **Fully animated** | No base video at all | scenes only → final |
+
+Detected by `core.pipeline.detect_project_mode()`.
+
+### Scene artifact rule
+
+Each scene folder contains **only**:
+
+- `config.json` — timeline, props, engine reference (tracked in git)
+- `render.mp4` — the single rendered output (gitignored)
+
+When a scene is updated, **all old artifacts are deleted** before rerender. No `.manim_media`,
+no partial files, no sidecars. Caches live in `out/.scene_cache/` and `out/.engine_scratch/`.
+
+---
+
+## Typical `out/` artifacts
+
+```text
+assembled.mp4          # Step 1 — canonical merged source
+edited.mp4             # Step 2 — canonical clean cut
+final.mp4              # Step 3 — canonical export with scenes
 transcript.json
 words.json
-timestamps.json
-language.json
 video_structure.json
-scene_segments.json
-frames/
-extracted_audio.wav
-final.mp4              # always the current best export
-final_v0_1.mp4         # versioned exports
+.scene_cache/          # render fingerprints (gitignored)
+.engine_scratch/       # temporary engine output (gitignored)
 ```
+
+Versioned exports may be copied as `final_v0_N.mp4` but `final.mp4` is always the current best.
 
 ---
 
@@ -60,138 +138,69 @@ final_v0_1.mp4         # versioned exports
 
 - Python 3.12, **uv** only (never `pip install`)
 - Run from `backend/`: `uv run python …`, `uv run pytest`
-- On Windows, FFmpeg **shared** DLLs are required for some native packages — see `backend/AGENTS.md`
+- Engine envs are separate: `engines/manim/` (uv), `engines/ai/` (npm)
 
 ---
 
-## Pipeline vision (target end-to-end flow)
+## Phase map (implementation status)
 
-The full VideoOS pipeline is **not fully implemented yet**. The sections below describe the intended agent workflow. Implement only the phase you are assigned; do not skip ahead.
+| Step | Phase | Status |
+|------|-------|--------|
+| Assembly | Phase 1–2 | Partially implemented |
+| Editing | Phase 3 | Implemented |
+| Composition utilities | Phase 4 | Implemented (engine-independent) |
+| Scene plan + render + final | Phase 5 | In progress (engines + adaptor) |
 
 ### Phase 0 — Raw intake and classification
 
-Before any plan, merge, or animation work, inspect raw footage:
+Classify each raw clip (headshot, screen recording, B-roll, etc.) before assembly.
 
-- Extract frames / shots from each raw clip
-- Classify clip type: **screen recording**, **headshot / talking head**, **voice-only**, **B-roll**, **mixed**, etc.
-- The detected format drives every later decision — layout, transitions, whether animations overlay the video or appear as cutouts, and how multiple clips combine on a timeline
+### Phase 4 — Composition utilities
 
-Raw classification must happen **before** reading or applying `plan.json`.
+FFmpeg-based transitions, layouts, hooks, overlays — used when composing `final.mp4`.
+See `backend/core/AGENT.md`. **Not** the same as engine scene rendering.
 
-### Phase 1 — Assembly (canonical base video)
+### Engines
 
-Merge raw inputs into **one complete unedited video** (`assembled.mp4`):
+Remotion, Manim, and AI engines create scene renders only. See [`engines/AGENTS.md`](engines/AGENTS.md).
 
-- Combine multiple clips on a timeline when needed
-- Apply layout rules from `config.json` → `assembly` (e.g. headshot + screen recording with transitions)
-- Respect user intent such as “only me on camera” vs picture-in-picture
-- **No** polish edits, **no** animations, **no** branding overlays in this step
+**Rerender changed scenes:**
 
-Output: `assembled.mp4`, `video_structure.json`, supporting media (`extracted_audio.wav`, `frames/`, etc.)
-
-**Status:** partially implemented (`compose_base_video`, `merge_videos`, `classify_video_type`)
-
-### Phase 2 — Transcript and timing (no creative edits)
-
-On the assembled video, produce a full transcript package:
-
-- Speech-to-text with word-level timestamps
-- Mixed Arabic/English support (`transcript.language: "mixed"`)
-- SRT, JSON, words, language metadata, scene segment hints
-
-**No** cutting, **no** animations, **no** branding. This is synchronization and text extraction only.
-
-**Status:** implemented (`transcribe_video`, `generate_srt`, `save_transcript`, `detect_scene_segments`)
-
-**Status:** implemented (`clean_video`, pause/filler detection, `edited.mp4` output)
-
-### Phase 3 — Clean edit (content edit only)
-
-Operate on `assembled.mp4` + transcript artifacts:
-
-- Remove pauses, filler, false starts, and dead air
-- Produce `edited.mp4` — clean and clear, still **no** animations or motion graphics
-
-**Status:** implemented (`backend/core/editing/`)
-
-### Phase 4 — Planning (sections, transitions, animations)
-
-With a clean video and transcript, generate the creative plan:
-
-- Sections and scene boundaries
-- Transition types (each with preset configuration in project/scene config)
-- Animation placement relative to the clean video timeline
-- Branding kit from project `style` and `branding`
-- Per-animation decisions: in-video overlay vs separate cutout vs full-screen insert
-- Background, transition timing, and cutout behavior controlled via config (later via a local dashboard)
-
-Outputs: `plan.json`, `plan.md`, `scenes/`, `scenes.json`, `projections.json`
-
-**Status:** not yet implemented
-
-### Phase 5 — Render and version
-
-- Render scenes via Remotion / Manim engines
-- Compose final output, version as `final_v0_N.mp4`
-- Copy latest to `final.mp4`
-
-**Status:** not yet implemented
-
-### Future — Local dashboard
-
-A local UI will open projects, preview artifacts, edit scenes, tweak configs, and re-run phases. Config files written now should stay dashboard-friendly (explicit props, documented option references).
+```bash
+cd backend
+uv run python -m core.scenes.rerender --project project_test_001
+```
 
 ---
 
 ## Phase rules (critical)
 
-1. After assembly, **later phases must not read raw videos** — use `assembled.mp4` (or `edited.mp4` after Phase 3).
-2. Phase 2 must **not** edit video content.
-3. Phase 3 must **not** add animations or branding.
-4. Phase 4 plans only; rendering happens in Phase 5.
-5. Core utilities in `backend/core/` must **never** depend on Remotion or Manim internals.
+1. After assembly, later phases must **not** read `raw/` — use `assembled.mp4` or `edited.mp4`.
+2. Transcript during assembly is for **sequencing**; full-package transcript on assembled video is Phase 2.
+3. Editing must **not** add animations or engine scenes.
+4. Scene changes must **not** trigger re-editing — only `final.mp4` rerender.
+5. Core utilities must **never** import Remotion or Manim packages.
+6. Engines create scenes/assets only; composition is **backend core**.
 
 ---
 
 ## Current implementation map
 
-| Area | Location | Key functions |
-|------|----------|---------------|
-| Project loader | `backend/core/media/` | `get_project`, `load_project`, `validate_project` |
-| Video utilities | `backend/core/media/video.py` | `get_video_info`, `extract_audio`, `extract_frames`, `merge_videos`, `classify_video_type` |
-| Assembly | `backend/core/assembly/` | `compose_base_video` |
-| Transcript | `backend/core/transcript/` | `transcribe_video`, `generate_srt`, `save_transcript`, `detect_scene_segments` |
-| Models | `backend/core/models/` | Pydantic project and transcript schemas |
-| Tests | `backend/tests/` | pytest + Rich demo scripts |
-| Test project | `projects/project_test_001/` | integration fixture with sample raw videos |
+| Area | Location |
+|------|----------|
+| Canonical paths | `backend/core/pipeline/canon.py` |
+| Scene adaptor | `backend/core/scenes/` |
+| Assembly | `backend/core/assembly/` |
+| Editing | `backend/core/editing/` |
+| Composition | `backend/core/composition/` |
+| Transcript | `backend/core/transcript/` |
+| Engines | `engines/` |
 
 ---
 
-## Transcript configuration (quick reference)
-
-See `transcript_options_reference` in any project `config.json` for inline documentation.
-
-| Field | Values | Notes |
-|-------|--------|-------|
-| `language` | `auto`, `ar`, `en`, `mixed` | Use `mixed` for Arabic with embedded English terms |
-| `primary_language` | `ar`, `en` | Tie-breaker for mixed-script alignment |
-| `model` | `tiny` … `large-v3` | Default `medium`; tests use `VIDEOOS_WHISPER_MODEL=tiny` |
-| `accuracy` | `standard`, `high` | Higher beam search for difficult audio |
-| `hotwords` | string list | Technical English terms to preserve |
-| `mixed_chunk_seconds` | 5–30 | Smaller = more frequent language re-detection |
-
----
-
-## Running the Phase 2 demo
+## Running tests
 
 ```bash
 cd backend
-uv run python tests/run_full_pipeline.py
-```
-
-Integration tests (one file per phase, configured via `tests/test_config.py`):
-
-```bash
-cd backend
-uv run pytest tests/test_phase1.py tests/test_phase2.py tests/test_phase3.py
+uv run pytest tests/test_phase1.py tests/test_phase2.py tests/test_phase3.py tests/test_scenes.py
 ```

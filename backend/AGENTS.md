@@ -7,13 +7,17 @@ AI-powered video generation platform backend.
 ```text
 backend/
   core/
-  engines/
+    scenes/          # scene adaptor, rerender CLI (orchestrates engines/)
   integrations/
   projects/
   tests/
   main.py          # environment validation entrypoint
   pyproject.toml
   uv.lock
+engines/             # isolated render environments — see engines/AGENTS.md
+  remotion/
+  manim/
+  ai/
 ```
 
 # Python Environment
@@ -32,6 +36,31 @@ backend/
 - Synchronize the environment with `uv sync`.
 - Run scripts with `uv run python file.py` or `uv run pytest`.
 - All future agents should assume uv usage for any Python package or environment task.
+
+## Engines (rendering layer)
+
+Rendering engines live at the **repo root** in `engines/`, not inside `backend/`.
+Each engine has its own environment (uv for Manim, npm for AI and Remotion).
+
+- **Canonical guide:** [`engines/AGENTS.md`](../engines/AGENTS.md)
+- Engines create **scenes** and **AI assets** only.
+- Backend `core/scenes/` adapts project scene JSON → engine render commands.
+- Rerender changed scenes:
+
+  ```bash
+  cd backend
+  uv run python -m core.scenes.rerender --project project_test_001
+  ```
+
+Do not put Manim or Remotion dependencies in `backend/pyproject.toml`.
+
+## Canonical pipeline
+
+See root [`AGENTS.md`](../AGENTS.md) and `core/pipeline/canon.py`.
+
+- **One** `out/assembled.mp4`, **one** `out/edited.mp4`, **one** `out/final.mp4` per project.
+- Scene changes rerender `final.mp4` only — never `edited.mp4`.
+- Edit changes rerun editing and final — never engine scene source.
 
 On Windows, native packages (for example `torchcodec` / `sentence-transformers`) require an FFmpeg **shared** build with DLLs in `bin/`. The essentials FFmpeg build is not sufficient for those imports. Either:
 

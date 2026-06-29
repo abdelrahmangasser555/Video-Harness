@@ -1,0 +1,23 @@
+{
+  "name": "@videoos/ai-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "VideoOS AI asset generation engine (images, video, voiceover)",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "render": "tsx src/render.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.13.10",
+    "tsx": "^4.19.3",
+    "typescript": "^5.8.2"
+  }
+}
