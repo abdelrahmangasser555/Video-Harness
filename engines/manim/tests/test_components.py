@@ -11,8 +11,8 @@ if str(MANIM_ROOT) not in sys.path:
 
 from components.verified.utilities.calculus_labels import power_rule_derivative_latex
 from components.verified.utilities.interpolation import lerp, smoothstep
+from components.verified.animations.fade_in_title import FadeInTitleProps, build_fade_in_title
 from videoos_manim.props import merge_props
-from components.verified.animations.fade_in_title import FadeInTitleProps
 
 
 def test_power_rule_latex() -> None:
@@ -27,3 +27,16 @@ def test_interpolation() -> None:
 def test_merge_props() -> None:
     props = merge_props(FadeInTitleProps, None, {"headline": "Test"})
     assert props.headline == "Test"
+
+
+def test_build_fade_in_title_with_grid() -> None:
+    card = build_fade_in_title(
+        FadeInTitleProps(headline="Hi", subtitle=None, background_style="grid")
+    )
+    assert card.background is not None
+    assert len(card.text) == 1
+
+
+def test_build_fade_in_title_dotted() -> None:
+    card = build_fade_in_title(FadeInTitleProps(background_style="dotted"))
+    assert card.background is not None

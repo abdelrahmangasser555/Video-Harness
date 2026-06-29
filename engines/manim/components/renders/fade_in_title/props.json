@@ -1,10 +1,20 @@
 {
-  "headline": "Fade In Title",
-  "subtitle": "Verified component",
-  "accent_color": "#3B82F6",
-  "subtitle_color": "#E5E7EB",
-  "headline_font_size": 64,
-  "subtitle_font_size": 36,
-  "buff": 0.5,
-  "run_time": 0.8
+  "headline": "Chapter 1",
+  "subtitle": "Why this matters",
+  "headline_color": "#F8FAFC",
+  "subtitle_color": "#94A3B8",
+  "headline_font_size": 72,
+  "subtitle_font_size": 40,
+  "background_color": "#0F172A",
+  "background_style": "grid",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "buff": 0.55,
+  "write_run_time": 1.0,
+  "subtitle_write_run_time": 0.75,
+  "zoom_in_after": true,
+  "zoom_scale": 2.2,
+  "zoom_run_time": 1.1,
+  "zoom_hold_before": 0.2
 }

@@ -124,13 +124,15 @@ uv run python -m core.scenes.rerender --project project_test_001
 
 | Name | Category | Purpose |
 |------|----------|---------|
-| `fade_in_title` | animations | Two-line title fade/slide in |
+| `fade_in_title` | animations | Title + subtitle with Write, grid/dotted bg, optional zoom punch |
 | `equation_step` | animations | LaTeX equation write-in |
 | `pulse_highlight` | animations | Scale pulse on mobject |
 | `slide_up` | transitions | Fade in from below |
 | `jump_in` | transitions | Bounce scale entrance |
 | `glide_to` | transitions | Move between positions |
 | `labeled_arrow` | shapes | Arrow + label group |
+| `backgrounds` | utilities | Solid / grid / dotted full-frame backgrounds |
+| `zoom_in_on_text` | utilities | Cinematic zoom punch after text appears |
 | `axes_helper` | utilities | Styled Axes builder |
 | `calculus_labels` | utilities | Derivative / integral LaTeX strings |
 | `interpolation` | utilities | lerp, smoothstep, clamp |

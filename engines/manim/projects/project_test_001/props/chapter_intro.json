@@ -1,6 +1,12 @@
 {
-  "headline": "Key Insight",
+  "headline": "Chapter 1",
   "subtitle": "Why this matters",
-  "accentColor": "#3B82F6",
-  "holdSeconds": 1.5
+  "accentColor": "#F8FAFC",
+  "subtitleColor": "#94A3B8",
+  "backgroundColor": "#0F172A",
+  "backgroundStyle": "grid",
+  "fadeInSeconds": 1.0,
+  "zoomInAfter": true,
+  "zoomScale": 2.2,
+  "holdSeconds": 0.6
 }

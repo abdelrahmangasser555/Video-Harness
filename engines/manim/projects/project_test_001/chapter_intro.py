@@ -28,11 +28,16 @@ class ChapterIntroScene(Scene):
             {
                 "headline": raw.get("headline", "Chapter 1"),
                 "subtitle": raw.get("subtitle", "Introduction"),
-                "accent_color": raw.get("accentColor", "#3B82F6"),
-                "run_time": raw.get("fadeInSeconds", 0.8),
+                "headline_color": raw.get("accentColor", raw.get("headlineColor", "#F8FAFC")),
+                "subtitle_color": raw.get("subtitleColor", "#CBD5E1"),
+                "background_color": raw.get("backgroundColor", "#0F172A"),
+                "background_style": raw.get("backgroundStyle", "grid"),
+                "write_run_time": raw.get("fadeInSeconds", 1.0),
+                "zoom_in_after": raw.get("zoomInAfter", True),
+                "zoom_scale": raw.get("zoomScale", 2.2),
             },
         )
-        group = build_fade_in_title(title_props)
-        play_fade_in_title(self, group, run_time=title_props.run_time)
-        self.wait(float(raw.get("holdSeconds", 1.2)))
-        self.play(FadeOut(group), run_time=0.5)
+        card = build_fade_in_title(title_props)
+        play_fade_in_title(self, card, title_props)
+        self.wait(float(raw.get("holdSeconds", 0.6)))
+        self.play(FadeOut(card.root), run_time=0.45)

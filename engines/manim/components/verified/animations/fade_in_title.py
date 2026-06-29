@@ -1,72 +1,155 @@
 """
-FadeInTitle — two-line title block that fades and slides up into place.
+FadeInTitle — chapter title card with Manim Write animation, styled background, optional zoom punch.
 
-Use for chapter headers, section intros, and key statement cards.
+Uses native Manim ``Write`` for title and subtitle (not custom slide fades).
+Pair with ``zoom_in_on_text`` utility for the cinematic puff-in after text appears.
 
 Customizable props:
-  - headline (str): primary title text
-  - subtitle (str | None): optional second line; hidden when None
-  - accent_color (str): headline hex color
-  - subtitle_color (str): subtitle hex color
-  - headline_font_size (int): headline font size
-  - subtitle_font_size (int): subtitle font size
-  - buff (float): vertical gap between lines
-  - run_time (float): entrance animation duration
+  - headline / subtitle (str): text lines; subtitle omitted when None
+  - headline_color / subtitle_color (str): text colors
+  - headline_font_size / subtitle_font_size (int): text sizes
+  - background_color (str): canvas fill behind text
+  - background_style (str): none | solid | grid | dotted
+  - grid_color / dot_color (str): pattern colors for grid/dotted backgrounds
+  - buff (float): gap between title and subtitle
+  - write_run_time (float): Manim Write duration for headline
+  - subtitle_write_run_time (float): Write duration for subtitle
+  - zoom_in_after (bool): run zoom punch-in after text is written
+  - zoom_scale / zoom_run_time (float): passed to zoom_in_on_text utility
 """
 
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from manim import DOWN, FadeIn, Scene, Text, VGroup
+from manim import DOWN, Scene, Text, VGroup, Write
+
+from components.verified.utilities.backgrounds import BackgroundStyle, build_scene_background
 
 COMPONENT_NAME = "fade_in_title"
 COMPONENT_CATEGORY = "animations"
 
 
 @dataclass
+class TitleCard:
+    """Built title card — background layer + text group + combined root."""
+
+    root: VGroup
+    background: VGroup | None
+    text: VGroup
+
+
+@dataclass
 class FadeInTitleProps:
-    headline: str = "Chapter Title"
-    subtitle: str | None = "Subtitle"
-    accent_color: str = "#3B82F6"
-    subtitle_color: str = "#E5E7EB"
-    headline_font_size: int = 64
-    subtitle_font_size: int = 36
-    buff: float = 0.5
-    run_time: float = 0.8
+    headline: str = "Chapter 1"
+    subtitle: str | None = "Introduction"
+    headline_color: str = "#F8FAFC"
+    subtitle_color: str = "#CBD5E1"
+    headline_font_size: int = 72
+    subtitle_font_size: int = 40
+    background_color: str = "#0F172A"
+    background_style: BackgroundStyle = "grid"
+    grid_color: str = "#334155"
+    dot_color: str = "#475569"
+    dot_spacing: float = 0.45
+    buff: float = 0.55
+    write_run_time: float = 1.0
+    subtitle_write_run_time: float = 0.75
+    zoom_in_after: bool = True
+    zoom_scale: float = 2.2
+    zoom_run_time: float = 1.1
+    zoom_hold_before: float = 0.2
 
 
-def build_fade_in_title(props: FadeInTitleProps | dict) -> VGroup:
+def build_fade_in_title(props: FadeInTitleProps | dict) -> TitleCard:
     from videoos_manim.props import merge_props
 
     resolved = merge_props(FadeInTitleProps, props, None)
+
+    background = build_scene_background(
+        style=resolved.background_style,
+        color=resolved.background_color,
+        grid_color=resolved.grid_color,
+        dot_color=resolved.dot_color,
+        dot_spacing=resolved.dot_spacing,
+    )
+
     headline = Text(
         resolved.headline,
         font_size=resolved.headline_font_size,
-        color=resolved.accent_color,
+        color=resolved.headline_color,
     )
-    items = [headline]
+    text_parts = [headline]
     if resolved.subtitle:
-        items.append(
+        text_parts.append(
             Text(
                 resolved.subtitle,
                 font_size=resolved.subtitle_font_size,
                 color=resolved.subtitle_color,
             )
         )
-    return VGroup(*items).arrange(DOWN, buff=resolved.buff)
+    text = VGroup(*text_parts).arrange(DOWN, buff=resolved.buff)
+
+    if background is not None:
+        root = VGroup(background, text)
+    else:
+        root = VGroup(text)
+
+    return TitleCard(root=root, background=background, text=text)
 
 
-def play_fade_in_title(scene: Scene, group: VGroup, *, run_time: float | None = None) -> None:
-    duration = run_time if run_time is not None else 0.8
-    scene.play(FadeIn(group, shift=DOWN * 0.35), run_time=duration)
+def play_fade_in_title(scene: Scene, card: TitleCard, props: FadeInTitleProps | dict | None = None) -> None:
+    """Animate title card with Manim Write, optionally followed by zoom punch-in."""
+    from videoos_manim.props import merge_props
+
+    resolved = merge_props(FadeInTitleProps, props, None)
+
+    if card.background is not None:
+        scene.add(card.background)
+
+    headline = card.text[0]
+    scene.play(Write(headline), run_time=resolved.write_run_time)
+
+    if len(card.text) > 1:
+        scene.play(Write(card.text[1]), run_time=resolved.subtitle_write_run_time)
+
+    if resolved.zoom_in_after:
+        from components.verified.utilities.zoom_in_on_text import (
+            ZoomInOnTextProps,
+            play_zoom_in_on_text,
+        )
+
+        zoom_target = (
+            VGroup(card.background, card.text)
+            if card.background is not None
+            else card.text
+        )
+        play_zoom_in_on_text(
+            scene,
+            zoom_target,
+            background=card.background,
+            text=card.text,
+            props=ZoomInOnTextProps(
+                zoom_scale=resolved.zoom_scale,
+                run_time=resolved.zoom_run_time,
+                fade_background=True,
+                hold_before_zoom=resolved.zoom_hold_before,
+            ),
+        )
 
 
-PREVIEW_PROPS = FadeInTitleProps(headline="Fade In Title", subtitle="Verified component")
+PREVIEW_PROPS = FadeInTitleProps(
+    headline="Chapter 1",
+    subtitle="Why this matters",
+    background_style="grid",
+    headline_color="#F8FAFC",
+    subtitle_color="#94A3B8",
+    zoom_in_after=True,
+)
 
 
 class PreviewScene(Scene):
     def construct(self) -> None:
-        group = build_fade_in_title(PREVIEW_PROPS)
-        play_fade_in_title(self, group, run_time=PREVIEW_PROPS.run_time)
-        self.wait(0.8)
+        card = build_fade_in_title(PREVIEW_PROPS)
+        play_fade_in_title(self, card, PREVIEW_PROPS)
+        self.wait(0.4)
