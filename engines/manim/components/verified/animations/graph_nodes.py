@@ -38,7 +38,9 @@ from manim import (
     Circle,
     Create,
     FadeIn,
+    Group,
     Line,
+    Mobject,
     RoundedRectangle,
     Scene,
     Square,
@@ -78,7 +80,7 @@ class GraphNodeSpec:
 @dataclass
 class GraphNodeVisual:
     spec: GraphNodeSpec
-    group: VGroup
+    group: Group | VGroup
     shape: Circle | Square | RoundedRectangle | None
     label: Text | None
     edge: Line | None
@@ -90,7 +92,7 @@ class GraphNodeVisual:
 class GraphNodesCard:
     root: GraphNodeVisual
     reveal_order: list[GraphNodeVisual]
-    content: VGroup
+    content: Group | VGroup
 
 
 @dataclass
@@ -207,7 +209,12 @@ def _build_node_visual(spec: GraphNodeSpec, props: GraphNodesProps, depth: int =
     if label is not None:
         parts.append(label)
 
-    group = VGroup(*parts) if parts else VGroup()
+    if image_mob is not None:
+        group: Group | VGroup = Group(*parts)
+    elif parts:
+        group = VGroup(*parts)
+    else:
+        group = VGroup()
     children = [_build_node_visual(child, props, depth + 1) for child in spec.children]
     return GraphNodeVisual(
         spec=spec,
@@ -284,7 +291,7 @@ def build_graph_nodes(props: GraphNodesProps | dict) -> GraphNodesCard:
     _layout_subtree(root_visual, resolved, x_left=-frame_w / 2 + 0.6, x_right=frame_w / 2 - 0.6)
 
     reveal_order = _collect_reveal_order(root_visual)
-    all_groups: list[Any] = [root_visual.group]
+    all_groups: list[Mobject] = [root_visual.group]
     for node in reveal_order:
         if node.edge is not None:
             all_groups.append(node.edge)
@@ -293,8 +300,15 @@ def build_graph_nodes(props: GraphNodesProps | dict) -> GraphNodesCard:
     return GraphNodesCard(
         root=root_visual,
         reveal_order=reveal_order,
-        content=VGroup(*all_groups),
+        content=Group(*all_groups),
     )
+
+
+def _play_labeled_shape_reveal(scene: Scene, node: GraphNodeVisual, run_time: float) -> None:
+    if node.shape is not None:
+        scene.play(FadeIn(node.shape), run_time=run_time * 0.55)
+    if node.label is not None:
+        scene.play(Write(node.label), run_time=run_time)
 
 
 def _play_node_reveal(scene: Scene, node: GraphNodeVisual, run_time: float) -> None:
@@ -306,7 +320,7 @@ def _play_node_reveal(scene: Scene, node: GraphNodeVisual, run_time: float) -> N
     elif node.spec.node_style == "text":
         scene.play(Write(target), run_time=run_time)
     else:
-        scene.play(Write(target), run_time=run_time)
+        _play_labeled_shape_reveal(scene, node, run_time)
 
 
 def play_graph_nodes(
@@ -330,8 +344,10 @@ def play_graph_nodes(
         scene.play(Write(root.label), run_time=resolved.root_write_run_time)
     elif root.spec.node_style == "shape" and root.shape is not None:
         scene.play(FadeIn(root.shape), run_time=resolved.root_write_run_time)
+    elif root.spec.node_style == "image":
+        scene.play(FadeIn(root.group), run_time=resolved.root_write_run_time)
     else:
-        scene.play(Write(root.group), run_time=resolved.root_write_run_time)
+        _play_labeled_shape_reveal(scene, root, resolved.root_write_run_time)
 
     scene.play(
         root.group.animate.scale(resolved.root_scale_after).move_to(final_center),
