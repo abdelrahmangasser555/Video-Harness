@@ -35,6 +35,13 @@ def contains_arabic(text: str) -> bool:
     return bool(_ARABIC_RE.search(text))
 
 
+def detect_text_align(*texts: str) -> Literal["left", "right"]:
+    """Return ``right`` when any non-empty string contains Arabic, else ``left``."""
+    if any(contains_arabic(text) for text in texts if text):
+        return "right"
+    return "left"
+
+
 def prepare_display_text(text: str, *, rtl: bool | None = None) -> str:
     """Return text ready for Manim ``Text`` (logical order for Pango bidi)."""
     if not text:

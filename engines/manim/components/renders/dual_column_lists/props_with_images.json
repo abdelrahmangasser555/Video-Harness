@@ -1,0 +1,49 @@
+{
+  "background_style": "none",
+  "background_color": "#0F172A",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Product Options",
+  "layout_mode": "panel",
+  "left_title": "Option A",
+  "right_title": "Option B",
+  "left_color": "#22C55E",
+  "right_color": "#EF4444",
+  "left_text_color": null,
+  "right_text_color": null,
+  "panel_opacity": 0.14,
+  "fullscreen_fill_opacity": 0.44,
+  "panel_fill": "#0F172A",
+  "item_image_max_width": 1.75,
+  "item_image_max_height": 1.0,
+  "divider_opacity": 0.32,
+  "divider_color": "#94A3B8",
+  "timing_mode": "sequential",
+  "sequential_gap": 0.45,
+  "write_run_time": 0.6,
+  "line_draw_run_time": 0.85,
+  "font_size": 32,
+  "header_font_size": 40,
+  "title_font_size": 46,
+  "top_buff": 0.55,
+  "title_buff": 0.42,
+  "left_items": [
+    {
+      "image": "projects/project_test_001/raw/img1.jpeg",
+      "text": "Design A"
+    },
+    {
+      "text": "Fast to ship"
+    }
+  ],
+  "right_items": [
+    {
+      "image": "projects/project_test_001/raw/img2.jpeg",
+      "text": "Design B"
+    },
+    {
+      "text": "Needs polish"
+    }
+  ]
+}

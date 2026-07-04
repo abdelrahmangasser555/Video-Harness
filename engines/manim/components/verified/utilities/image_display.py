@@ -21,7 +21,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
-from manim import ImageMobject, Scene, FadeIn, config
+from manim import DOWN, FadeIn, Group, ImageMobject, Scene, Text, VGroup, config
 
 from videoos_manim.paths import ENGINE_ROOT, REPO_ROOT
 
@@ -106,6 +106,41 @@ def build_image(props: ImageDisplayProps | dict[str, Any] | str) -> ImageMobject
     image = ImageMobject(str(source))
     _fit_image(image, resolved)
     image.set_opacity(resolved.opacity)
+    return image
+
+
+def uses_fade_in(mobject: Any) -> bool:
+    """Return True when the mobject should be revealed with FadeIn instead of Write."""
+    return isinstance(mobject, (ImageMobject, Group))
+
+
+def build_image_item(
+    raw: dict[str, Any],
+    *,
+    font_size: int,
+    color: str,
+    max_width: float = 1.9,
+    max_height: float = 1.05,
+    caption_font_size: int | None = None,
+) -> ImageMobject | Group:
+    """Build an image-only or image+caption row from an item dict."""
+    from components.verified.utilities.rtl_text import make_text
+
+    image_path = raw.get("image")
+    if not image_path:
+        raise ValueError("build_image_item requires an 'image' field")
+
+    image = build_image(
+        ImageDisplayProps(
+            path=str(image_path),
+            max_width=max_width,
+            max_height=max_height,
+        )
+    )
+    caption = str(raw.get("text", ""))
+    if caption:
+        label = make_text(caption, font_size=caption_font_size or max(font_size - 4, 18), color=color)
+        return Group(image, label).arrange(DOWN, buff=0.12)
     return image
 
 

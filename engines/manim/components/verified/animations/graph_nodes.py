@@ -113,8 +113,8 @@ class GraphNodesProps(BackgroundWrapperProps):
     label_font_size: int = 30
     root_top_y: float = 2.35
     level_spacing: float = 2.45
-    child_span_factor: float = 0.62
-    sibling_buff: float = 1.2
+    sibling_buff: float = 0.5
+    min_node_width: float = 0.9
 
 
 def _parse_node(raw: dict[str, Any], index: int = 0) -> GraphNodeSpec:
@@ -227,15 +227,22 @@ def _build_node_visual(spec: GraphNodeSpec, props: GraphNodesProps, depth: int =
     )
 
 
+def _node_layout_width(node: GraphNodeVisual, props: GraphNodesProps) -> float:
+    """Width reserved for a node including its subtree."""
+    own = max(node.group.width, props.min_node_width) + props.sibling_buff
+    if not node.children:
+        return own
+    children_total = sum(_node_layout_width(child, props) for child in node.children)
+    return max(own, children_total)
+
+
 def _layout_subtree(
     node: GraphNodeVisual,
     props: GraphNodesProps,
     *,
-    x_left: float,
-    x_right: float,
+    x_center: float,
     parent: GraphNodeVisual | None = None,
 ) -> None:
-    x_center = (x_left + x_right) / 2
     y = props.root_top_y - node.depth * props.level_spacing
     node.group.move_to([x_center, y, 0])
 
@@ -247,18 +254,22 @@ def _layout_subtree(
             stroke_width=props.edge_stroke_width,
         )
 
-    child_count = len(node.children)
-    if child_count == 0:
+    if not node.children:
         return
 
-    span = (x_right - x_left) * props.child_span_factor
-    child_left = x_center - span / 2
-    child_right = x_center + span / 2
-    slice_w = span / child_count
-    for index, child in enumerate(node.children):
-        child_x_left = child_left + index * slice_w
-        child_x_right = child_x_left + slice_w
-        _layout_subtree(child, props, x_left=child_x_left, x_right=child_x_right, parent=node)
+    child_widths = [_node_layout_width(child, props) for child in node.children]
+    total_width = sum(child_widths)
+    max_span = config.frame_width - 1.0
+    if total_width > max_span:
+        scale = max_span / total_width
+        child_widths = [width * scale for width in child_widths]
+        total_width = sum(child_widths)
+
+    cursor = x_center - total_width / 2
+    for child, width in zip(node.children, child_widths, strict=False):
+        child_center = cursor + width / 2
+        _layout_subtree(child, props, x_center=child_center, parent=node)
+        cursor += width
 
 
 def _collect_reveal_order(node: GraphNodeVisual) -> list[GraphNodeVisual]:
@@ -287,8 +298,7 @@ def build_graph_nodes(props: GraphNodesProps | dict) -> GraphNodesCard:
     root_spec = _parse_node(root_raw)
 
     root_visual = _build_node_visual(root_spec, resolved, depth=0)
-    frame_w = config.frame_width
-    _layout_subtree(root_visual, resolved, x_left=-frame_w / 2 + 0.6, x_right=frame_w / 2 - 0.6)
+    _layout_subtree(root_visual, resolved, x_center=0.0)
 
     reveal_order = _collect_reveal_order(root_visual)
     all_groups: list[Mobject] = [root_visual.group]

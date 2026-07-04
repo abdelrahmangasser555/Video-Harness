@@ -15,6 +15,13 @@ from components.verified.animations.fade_in_title import FadeInTitleProps, build
 from videoos_manim.props import merge_props
 
 
+def test_detect_text_align() -> None:
+    from components.verified.utilities.rtl_text import detect_text_align
+
+    assert detect_text_align("Hello") == "left"
+    assert detect_text_align("مرحبا") == "right"
+
+
 def test_rtl_text() -> None:
     from components.verified.utilities.rtl_text import contains_arabic, make_text, prepare_display_text
 

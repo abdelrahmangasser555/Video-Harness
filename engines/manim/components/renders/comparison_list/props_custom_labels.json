@@ -72,5 +72,7 @@
   "label_color": "#E2E8F0",
   "number_color": "#38BDF8",
   "table_width": 11.5,
-  "top_buff": 0.65
+  "top_buff": 0.65,
+  "cell_image_max_width": 1.6,
+  "cell_image_max_height": 0.72
 }

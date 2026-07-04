@@ -17,7 +17,7 @@ Customizable props:
   - left_color / right_color (str): accent colors for headers and text
   - panel_opacity (float): background tint strength (0–1)
   - divider_opacity (float): center vertical line opacity
-  - left_items / right_items (list[dict]): item definitions with text + timing fields
+  - left_items / right_items (list[dict]): ``text`` and/or ``image`` path per item
   - timing_mode (str): sequential | absolute
     - sequential — even gaps between items
     - absolute — each item ``at_seconds`` from video start (wall-clock)
@@ -34,10 +34,12 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from manim import DOWN, LEFT, Line, RIGHT, Rectangle, Scene, Text, UP, VGroup, Write, config
+from manim import DOWN, LEFT, Line, Mobject, RIGHT, Rectangle, Scene, Text, UP, VGroup, Write, config
+from manim import Group
 
+from components.verified.utilities.image_display import build_image_item
 from components.verified.utilities.rtl_text import make_list_line, make_text
-from components.verified.utilities.timed_reveal import TimedWriteEntry, play_sequential_writes, play_timed_writes
+from components.verified.utilities.timed_reveal import TimedWriteEntry, play_sequential_reveals, play_timed_reveals
 from components.verified.wrappers.background_wrapper import BackgroundWrapperProps, add_background_to_scene
 
 COMPONENT_NAME = "dual_column_lists"
@@ -50,6 +52,7 @@ LayoutMode = Literal["panel", "fullscreen_split"]
 @dataclass
 class DualColumnItem:
     text: str
+    image: str | None = None
     column: Literal["left", "right"] = "left"
     at_seconds: float | None = None
     order: int | None = None
@@ -59,16 +62,16 @@ class DualColumnItem:
 class DualColumnPanel:
     """One column panel — background, header, and text lines."""
 
-    root: VGroup
+    root: Group | VGroup
     background: Rectangle
     header: Text
-    items: VGroup
-    item_mobjects: list[Text]
+    items: Group | VGroup
+    item_mobjects: list[Mobject]
 
 
 @dataclass
 class DualColumnListsCard:
-    root: VGroup
+    root: Group | VGroup
     title: Text | None
     divider: Line
     left_rule: Line
@@ -90,6 +93,8 @@ class DualColumnListsProps(BackgroundWrapperProps):
     panel_opacity: float = 0.14
     fullscreen_fill_opacity: float = 0.44
     panel_fill: str = "#0F172A"
+    item_image_max_width: float = 1.75
+    item_image_max_height: float = 1.0
     divider_opacity: float = 0.32
     divider_color: str = "#94A3B8"
     timing_mode: TimingMode = "sequential"
@@ -111,6 +116,7 @@ def _parse_items(raw_items: list[dict[str, Any]], column: Literal["left", "right
         parsed.append(
             DualColumnItem(
                 text=str(raw.get("text", "")),
+                image=raw.get("image"),
                 column=column,
                 at_seconds=raw.get("at_seconds"),
                 order=raw.get("order", index),
@@ -127,6 +133,25 @@ def _text_color(props: DualColumnListsProps, side: Literal["left", "right"], acc
     if props.layout_mode == "fullscreen_split":
         return "#F8FAFC"
     return accent
+
+
+def _build_item_mobject(item: DualColumnItem, props: DualColumnListsProps, text_color: str) -> Mobject:
+    raw = {"text": item.text, "image": item.image}
+    if item.image:
+        return build_image_item(
+            raw,
+            font_size=props.font_size,
+            color=text_color,
+            max_width=props.item_image_max_width,
+            max_height=props.item_image_max_height,
+        )
+    return make_list_line(
+        item.text,
+        marker="•",
+        style="bullet",
+        font_size=props.font_size,
+        color=text_color,
+    )
 
 
 def _build_panel(
@@ -161,19 +186,17 @@ def _build_panel(
 
     header = make_text(title, font_size=props.header_font_size, color=text_color)
 
-    item_mobjects: list[Text] = []
+    item_mobjects: list[Mobject] = []
     for item in items:
-        item_mobjects.append(
-            make_list_line(
-                item.text,
-                marker="•",
-                style="bullet",
-                font_size=props.font_size,
-                color=text_color,
-            )
-        )
+        item_mobjects.append(_build_item_mobject(item, props, text_color))
 
-    items_group = VGroup(*item_mobjects).arrange(DOWN, buff=0.3) if item_mobjects else VGroup()
+    if item_mobjects:
+        if any(not isinstance(mob, (Text, VGroup)) for mob in item_mobjects):
+            items_group: Group | VGroup = Group(*item_mobjects)
+        else:
+            items_group = VGroup(*item_mobjects).arrange(DOWN, buff=0.3)
+    else:
+        items_group = VGroup()
 
     if props.layout_mode == "fullscreen_split":
         half_center_x = -frame_w / 4 if side == "left" else frame_w / 4
@@ -191,12 +214,21 @@ def _build_panel(
         header.move_to([background.get_center()[0], header_y, 0])
 
     if item_mobjects:
-        items_group.next_to(header, DOWN, buff=0.38)
-        items_group.set_x(header.get_center()[0])
+        if isinstance(items_group, Group):
+            cursor_y = header.get_bottom()[1] - 0.38
+            for mob in item_mobjects:
+                mob.move_to([header.get_center()[0], cursor_y - mob.height / 2, 0])
+                cursor_y -= mob.height + 0.3
+        else:
+            items_group.next_to(header, DOWN, buff=0.38)
+            items_group.set_x(header.get_center()[0])
 
-    content = VGroup(header, items_group)
-
-    panel_root = VGroup(background, content)
+    if isinstance(items_group, Group):
+        content: Group | VGroup = Group(header, items_group)
+        panel_root: Group | VGroup = Group(background, content)
+    else:
+        content = VGroup(header, items_group)
+        panel_root = VGroup(background, content)
 
     return DualColumnPanel(
         root=panel_root,
@@ -293,7 +325,13 @@ def build_dual_column_lists(props: DualColumnListsProps | dict) -> DualColumnLis
     parts = [left_panel.root, right_panel.root, divider, left_rule, right_rule]
     if title_mob is not None:
         parts.insert(0, title_mob)
-    root = VGroup(*parts)
+    has_image_items = any(
+        item.image for item in left_parsed + right_parsed
+    )
+    if has_image_items:
+        root = Group(*parts)
+    else:
+        root = VGroup(*parts)
 
     card = DualColumnListsCard(
         root=root,
@@ -310,7 +348,7 @@ def build_dual_column_lists(props: DualColumnListsProps | dict) -> DualColumnLis
     return card
 
 
-def _ordered_items(card: DualColumnListsCard) -> list[tuple[DualColumnItem, Text]]:
+def _ordered_items(card: DualColumnListsCard) -> list[tuple[DualColumnItem, Mobject]]:
     left_items: list[DualColumnItem] = card._parsed_left  # type: ignore[attr-defined]
     right_items: list[DualColumnItem] = card._parsed_right  # type: ignore[attr-defined]
     pairs: list[tuple[DualColumnItem, Text]] = []
@@ -374,12 +412,12 @@ def play_dual_column_lists(
                     run_time=resolved.write_run_time,
                 )
             )
-        play_timed_writes(scene, entries, from_scene_start=True)
+        play_timed_reveals(scene, entries, from_scene_start=True)
     else:
-        play_sequential_writes(
+        play_sequential_reveals(
             scene,
             [mob for _, mob in pairs],
-            write_run_time=resolved.write_run_time,
+            reveal_run_time=resolved.write_run_time,
             gap=resolved.sequential_gap,
         )
 
@@ -462,6 +500,19 @@ PREVIEW_VARIANTS: dict[str, DualColumnListsProps] = {
         right_items=[
             {"text": "يحتاج تحسين"},
             {"text": "أجزاء أكثر"},
+        ],
+    ),
+    "with_images": DualColumnListsProps(
+        title="Product Options",
+        left_title="Option A",
+        right_title="Option B",
+        left_items=[
+            {"image": "projects/project_test_001/raw/img1.jpeg", "text": "Design A"},
+            {"text": "Fast to ship"},
+        ],
+        right_items=[
+            {"image": "projects/project_test_001/raw/img2.jpeg", "text": "Design B"},
+            {"text": "Needs polish"},
         ],
     ),
 }

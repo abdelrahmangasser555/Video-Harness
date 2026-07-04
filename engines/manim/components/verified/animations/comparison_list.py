@@ -27,8 +27,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-from manim import Line, Rectangle, Scene, Text, UP, VGroup, config
+from manim import Group, Line, Mobject, Rectangle, Scene, Text, UP, VGroup, config
 
+from components.verified.utilities.image_display import ImageDisplayProps, build_image
 from components.verified.utilities.rtl_text import make_text
 from components.verified.utilities.timed_reveal import TimedWriteEntry, play_timed_fades
 from components.verified.wrappers.background_wrapper import BackgroundWrapperProps, add_background_to_scene
@@ -37,7 +38,7 @@ COMPONENT_NAME = "comparison_list"
 COMPONENT_CATEGORY = "animations"
 
 TimingMode = Literal["sequential", "absolute"]
-ValueType = Literal["boolean", "rank", "number", "text"]
+ValueType = Literal["boolean", "rank", "number", "text", "image"]
 
 RANK_COLORS = {
     "high": "#16A34A",
@@ -72,6 +73,7 @@ NA_TOKENS = {"na", "n/a", "none", "—", "-"}
 class ParsedCellValue:
     raw: Any
     display: str
+    image: str | None = None
     at_seconds: float | None = None
 
 
@@ -87,9 +89,9 @@ class ComparisonRowSpec:
 
 @dataclass
 class ComparisonCell:
-    group: VGroup
+    group: Group | VGroup
     background: Rectangle | None
-    text: Text
+    text: Text | None
 
 
 @dataclass
@@ -103,7 +105,7 @@ class ComparisonRowVisual:
 
 @dataclass
 class ComparisonListCard:
-    root: VGroup
+    root: Group | VGroup
     title: Text | None
     header_row: VGroup
     rows: list[ComparisonRowVisual]
@@ -132,10 +134,19 @@ class ComparisonListProps(BackgroundWrapperProps):
     number_color: str = "#38BDF8"
     table_width: float = 11.5
     top_buff: float = 0.65
+    cell_image_max_width: float = 1.6
+    cell_image_max_height: float = 0.72
 
 
 def _parse_cell_value(raw: Any) -> ParsedCellValue:
     if isinstance(raw, dict):
+        if raw.get("image"):
+            return ParsedCellValue(
+                raw=raw,
+                display=str(raw.get("label", raw.get("text", ""))),
+                image=str(raw["image"]),
+                at_seconds=raw.get("at_seconds"),
+            )
         value = raw.get("value", raw.get("text", ""))
         label = raw.get("label")
         display = str(label) if label is not None else str(value)
@@ -204,6 +215,35 @@ def _format_text(display: str, props: ComparisonListProps) -> tuple[str, str, st
     return display, props.label_color, CELL_FILL, 0.12, False
 
 
+def _build_image_cell(
+    *,
+    image_path: str,
+    width: float,
+    height: float,
+) -> ComparisonCell:
+    cell_w = width - 0.06
+    cell_h = height - 0.08
+    bg = Rectangle(
+        width=cell_w,
+        height=cell_h,
+        fill_color=CELL_FILL,
+        fill_opacity=0.12,
+        stroke_color=CELL_STROKE,
+        stroke_width=0.8,
+        stroke_opacity=0.55,
+    )
+    image = build_image(
+        ImageDisplayProps(
+            path=image_path,
+            max_width=cell_w * 0.88,
+            max_height=cell_h * 0.82,
+        )
+    )
+    image.move_to(bg.get_center())
+    group = Group(bg, image)
+    return ComparisonCell(group=group, background=bg, text=None)
+
+
 def _build_cell(
     *,
     glyph: str,
@@ -240,6 +280,9 @@ def _value_cell(
     cell_w: float,
     cell_h: float,
 ) -> ComparisonCell:
+    if value_type == "image" or parsed.image:
+        image_path = parsed.image or str(parsed.raw)
+        return _build_image_cell(image_path=image_path, width=cell_w, height=cell_h)
     if value_type == "text":
         glyph, text_color, fill, opacity, is_rank = _format_text(parsed.display, props)
     elif value_type == "boolean":
@@ -382,7 +425,10 @@ def build_comparison_list(props: ComparisonListProps | dict) -> ComparisonListCa
             value_cells.append(cell)
 
         label_group = VGroup(label.group)
-        values_group = VGroup(*[cell.group for cell in value_cells])
+        if any(cell.text is None for cell in value_cells):
+            values_group: Group | VGroup = Group(*[cell.group for cell in value_cells])
+        else:
+            values_group = VGroup(*[cell.group for cell in value_cells])
         row_visuals.append(
             ComparisonRowVisual(
                 spec=row_spec,
@@ -418,7 +464,13 @@ def build_comparison_list(props: ComparisonListProps | dict) -> ComparisonListCa
         parts.append(visual.label_group)
         parts.append(visual.values_group)
 
-    root = VGroup(*parts)
+    has_image_cells = any(
+        cell.text is None for visual in row_visuals for cell in visual.value_cells
+    )
+    if has_image_cells:
+        root = Group(*parts)
+    else:
+        root = VGroup(*parts)
 
     return ComparisonListCard(
         root=root,
@@ -639,6 +691,30 @@ PREVIEW_VARIANTS: dict[str, ComparisonListProps] = {
                 "values": ["yes", "yes", "no"],
                 "label_at_seconds": 1.5,
                 "at_seconds": 3.6,
+            },
+        ],
+    ),
+    "with_images": ComparisonListProps(
+        title="Visual comparison",
+        column_headers=["Models", "Gemini", "Opus", "Fable"],
+        rows=[
+            {
+                "label": "Preview",
+                "value_type": "image",
+                "values": [
+                    {"image": "projects/project_test_001/raw/img1.jpeg"},
+                    {"image": "projects/project_test_001/raw/img2.jpeg"},
+                    {"image": "projects/project_test_001/raw/img3.jpeg"},
+                ],
+                "label_at_seconds": 0.5,
+                "at_seconds": 2.0,
+            },
+            {
+                "label": "Speed",
+                "value_type": "rank",
+                "values": ["high", "medium", "low"],
+                "label_at_seconds": 1.0,
+                "at_seconds": 2.8,
             },
         ],
     ),

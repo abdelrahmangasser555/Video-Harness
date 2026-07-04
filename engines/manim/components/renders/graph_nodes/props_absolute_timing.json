@@ -43,6 +43,7 @@
   "shape_font_size": 26,
   "label_font_size": 30,
   "root_top_y": 2.35,
-  "level_spacing": 1.55,
-  "sibling_buff": 1.2
+  "level_spacing": 2.45,
+  "sibling_buff": 0.5,
+  "min_node_width": 0.9
 }

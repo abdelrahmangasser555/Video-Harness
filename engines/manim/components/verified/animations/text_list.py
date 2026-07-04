@@ -1,23 +1,15 @@
 """
-TextList — centered title that moves to the top-left, then a timed text list.
+TextList — centered title that moves to a corner, then a timed text list.
 
 Animation order:
   1. Title Write at screen center
-  2. Title transitions up-left (scale down)
+  2. Title transitions to top-left (English) or top-right (Arabic)
   3. List items Write (sequential or absolute wall-clock timing)
 
-Items support nesting via ``children`` or explicit ``level`` (0 = top).
+Alignment is automatic when ``list_align`` is ``auto``: Arabic content aligns right,
+English content aligns left.
 
-Customizable props:
-  - title (str): heading shown first at center
-  - title_color (str): title text color
-  - items (list[dict]): ``text``, optional ``children``, ``level``, ``at_seconds``, ``order``
-  - list_style (str): bullet | numbered | none
-  - list_align (str): left | right — horizontal alignment of the list block
-  - timing_mode (str): sequential | absolute
-  - level_indent (float): horizontal indent per nesting level
-  - right_buff / left_buff (float): screen edge padding
-  - Background: mix in ``BackgroundWrapperProps``
+Items support nesting via ``children`` or explicit ``level`` (0 = top).
 """
 
 from __future__ import annotations
@@ -27,8 +19,8 @@ from typing import Any, Literal
 
 from manim import DOWN, LEFT, ORIGIN, RIGHT, Scene, Text, VGroup, Write, config
 
-from components.verified.utilities.rtl_text import make_list_line, make_text
-from components.verified.utilities.timed_reveal import TimedWriteEntry, play_sequential_writes, play_timed_writes
+from components.verified.utilities.rtl_text import contains_arabic, detect_text_align, make_list_line, make_text
+from components.verified.utilities.timed_reveal import TimedWriteEntry, play_sequential_reveals, play_timed_reveals
 from components.verified.wrappers.background_wrapper import BackgroundWrapperProps, add_background_to_scene
 
 COMPONENT_NAME = "text_list"
@@ -36,7 +28,7 @@ COMPONENT_CATEGORY = "animations"
 
 TimingMode = Literal["sequential", "absolute"]
 ListStyle = Literal["bullet", "numbered", "none"]
-ListAlign = Literal["left", "right"]
+ListAlign = Literal["left", "right", "auto"]
 
 
 @dataclass
@@ -68,7 +60,7 @@ class TextListProps(BackgroundWrapperProps):
     title: str = "Key Points"
     items: list[dict[str, Any]] = field(default_factory=list)
     list_style: ListStyle = "bullet"
-    list_align: ListAlign = "right"
+    list_align: ListAlign = "auto"
     timing_mode: TimingMode = "sequential"
     sequential_gap: float = 0.45
     write_run_time: float = 0.6
@@ -108,11 +100,26 @@ def _flatten_items(items: list[TextListItem]) -> list[TextListItem]:
     return flat
 
 
+def _collect_item_texts(items: list[dict[str, Any]]) -> list[str]:
+    texts: list[str] = []
+    for raw in items:
+        text = str(raw.get("text", ""))
+        if text:
+            texts.append(text)
+        texts.extend(_collect_item_texts(raw.get("children", [])))
+    return texts
+
+
+def _resolved_align(props: TextListProps) -> Literal["left", "right"]:
+    if props.list_align in {"left", "right"}:
+        return props.list_align
+    return detect_text_align(props.title, *_collect_item_texts(props.items))
+
+
 def _number_label(
     counters: list[int],
     level: int,
     style: ListStyle,
-    flat_index: int,
 ) -> str:
     if style == "none":
         return ""
@@ -127,16 +134,19 @@ def _number_label(
     return ".".join(parts) + "."
 
 
-def _title_corner_position(title: Text, props: TextListProps) -> Text:
+def _title_corner_position(title: Text, props: TextListProps, align: Literal["left", "right"]) -> Text:
     frame_w = config.frame_width
     frame_h = config.frame_height
-    x = -frame_w / 2 + props.left_buff + title.width / 2
+    if align == "right":
+        x = frame_w / 2 - props.right_buff - title.width / 2
+    else:
+        x = -frame_w / 2 + props.left_buff + title.width / 2
     y = frame_h / 2 - props.top_buff - title.height / 2
     return title.copy().move_to([x, y, 0])
 
 
-def _align_list_block(group: VGroup, props: TextListProps) -> None:
-    if props.list_align == "right":
+def _align_list_block(group: VGroup, props: TextListProps, align: Literal["left", "right"]) -> None:
+    if align == "right":
         group.to_edge(RIGHT, buff=props.right_buff)
     else:
         group.to_edge(LEFT, buff=props.left_buff)
@@ -165,6 +175,7 @@ def build_text_list(props: TextListProps | dict) -> TextListCard:
             },
         )
 
+    align = _resolved_align(resolved)
     parsed_roots = [_parse_item(raw, index) for index, raw in enumerate(resolved.items)]
     flat = _flatten_items(parsed_roots)
 
@@ -179,8 +190,8 @@ def build_text_list(props: TextListProps | dict) -> TextListCard:
     rows: list[TextListRow] = []
     row_mobjects: list[Text | VGroup] = []
 
-    for flat_index, item in enumerate(flat):
-        number_label = _number_label(counters, item.level, resolved.list_style, flat_index)
+    for item in flat:
+        number_label = _number_label(counters, item.level, resolved.list_style)
         line = make_list_line(
             item.text,
             marker="•" if resolved.list_style == "bullet" else "",
@@ -190,25 +201,28 @@ def build_text_list(props: TextListProps | dict) -> TextListCard:
             color=resolved.item_color,
         )
         if item.level > 0:
-            shift = LEFT * item.level * resolved.level_indent
-            if resolved.list_align == "right":
-                shift = RIGHT * item.level * resolved.level_indent
-            line.shift(shift)
+            indent = item.level * resolved.level_indent
+            line.shift(RIGHT * indent if align == "right" else LEFT * indent)
         rows.append(TextListRow(spec=item, mobject=line, number_label=number_label))
         row_mobjects.append(line)
 
-    items_group = VGroup(*row_mobjects).arrange(DOWN, buff=resolved.list_buff, aligned_edge=RIGHT if resolved.list_align == "right" else LEFT) if row_mobjects else VGroup()
+    items_group = (
+        VGroup(*row_mobjects).arrange(DOWN, buff=resolved.list_buff, aligned_edge=RIGHT if align == "right" else LEFT)
+        if row_mobjects
+        else VGroup()
+    )
 
-    corner_title = _title_corner_position(title, resolved)
+    corner_title = _title_corner_position(title, resolved, align)
     if row_mobjects:
         items_group.next_to(corner_title, DOWN, buff=resolved.title_to_list_buff)
-        _align_list_block(items_group, resolved)
+        _align_list_block(items_group, resolved, align)
 
     root = VGroup(title, items_group)
 
     card = TextListCard(root=root, title=title, items_group=items_group, rows=rows)
     card._props = resolved  # type: ignore[attr-defined]
     card._corner_title = corner_title  # type: ignore[attr-defined]
+    card._align = align  # type: ignore[attr-defined]
     return card
 
 
@@ -217,7 +231,7 @@ def play_text_list(
     card: TextListCard,
     props: TextListProps | dict | None = None,
 ) -> None:
-    """Animate title at center → up-left → list items."""
+    """Animate title at center → corner → list items."""
     from videoos_manim.props import merge_props
 
     resolved = merge_props(TextListProps, props, None)
@@ -234,22 +248,22 @@ def play_text_list(
     ordered = sorted(card.rows, key=lambda row: row.spec.order if row.spec.order is not None else 0)
 
     if resolved.timing_mode == "absolute":
-        entries: list[TimedWriteEntry] = []
-        for index, row in enumerate(ordered):
-            at = row.spec.at_seconds if row.spec.at_seconds is not None else index * (resolved.write_run_time + resolved.sequential_gap)
-            entries.append(
-                TimedWriteEntry(
-                    mobject=row.mobject,
-                    at_seconds=at,
-                    run_time=resolved.write_run_time,
-                )
+        entries = [
+            TimedWriteEntry(
+                mobject=row.mobject,
+                at_seconds=row.spec.at_seconds
+                if row.spec.at_seconds is not None
+                else index * (resolved.write_run_time + resolved.sequential_gap),
+                run_time=resolved.write_run_time,
             )
-        play_timed_writes(scene, entries, from_scene_start=True)
+            for index, row in enumerate(ordered)
+        ]
+        play_timed_reveals(scene, entries, from_scene_start=True)
     else:
-        play_sequential_writes(
+        play_sequential_reveals(
             scene,
             [row.mobject for row in ordered],
-            write_run_time=resolved.write_run_time,
+            reveal_run_time=resolved.write_run_time,
             gap=resolved.sequential_gap,
         )
 
@@ -269,7 +283,7 @@ _DEFAULT_ITEMS = [
 PREVIEW_PROPS = TextListProps(
     title="Key Points",
     list_style="bullet",
-    list_align="right",
+    list_align="auto",
     items=_DEFAULT_ITEMS,
 )
 
@@ -279,7 +293,7 @@ PREVIEW_VARIANTS: dict[str, TextListProps] = {
         title="Steps to Launch",
         title_color="#38BDF8",
         list_style="numbered",
-        list_align="right",
+        list_align="auto",
         items=[
             {"text": "Plan the scene timing"},
             {
@@ -294,13 +308,7 @@ PREVIEW_VARIANTS: dict[str, TextListProps] = {
     "plain": TextListProps(
         title="Notes",
         list_style="none",
-        list_align="right",
-        items=_DEFAULT_ITEMS,
-    ),
-    "left_align": TextListProps(
-        title="Key Points",
-        list_align="left",
-        left_buff=1.0,
+        list_align="auto",
         items=_DEFAULT_ITEMS,
     ),
     "grid_bg": TextListProps(
@@ -313,7 +321,7 @@ PREVIEW_VARIANTS: dict[str, TextListProps] = {
     "absolute_timing": TextListProps(
         title="Timed to narration",
         timing_mode="absolute",
-        list_align="right",
+        list_align="auto",
         items=[
             {"text": "First point at 5s", "at_seconds": 5.0, "order": 0},
             {"text": "Second at 8s", "at_seconds": 8.0, "order": 1},
@@ -324,7 +332,7 @@ PREVIEW_VARIANTS: dict[str, TextListProps] = {
         title="النقاط الرئيسية",
         title_color="#FBBF24",
         list_style="bullet",
-        list_align="right",
+        list_align="auto",
         items=[
             {"text": "شحن أسرع باستخدام مكونات قابلة لإعادة الاستخدام"},
             {
