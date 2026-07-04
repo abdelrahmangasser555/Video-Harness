@@ -47,6 +47,7 @@ from manim import (
     config,
 )
 
+from components.verified.utilities.rtl_text import make_text
 from components.verified.utilities.timed_reveal import TimedWriteEntry, play_timed_fades, play_timed_writes
 from components.verified.wrappers.background_wrapper import BackgroundWrapperProps, add_background_to_scene
 
@@ -180,7 +181,7 @@ def _build_node_visual(spec: GraphNodeSpec, props: GraphNodesProps, depth: int =
         shape_mob = _make_shape(spec.shape, shape_color, font_size)
 
     if spec.node_style in {"text", "labeled_shape"} and spec.text:
-        label = Text(spec.text, font_size=font_size, color=text_color)
+        label = make_text(spec.text, font_size=font_size, color=text_color)
         if shape_mob is not None:
             label.move_to(shape_mob.get_center())
 
@@ -420,6 +421,18 @@ PREVIEW_VARIANTS: dict[str, GraphNodesProps] = {
                 {"text": "", "node_style": "shape", "shape": "circle", "shape_color": "#EF4444"},
                 {"text": "Docs API", "node_style": "text"},
                 {"text": "Cache", "node_style": "labeled_shape", "shape": "square", "shape_color": "#0EA5E9"},
+            ],
+        },
+    ),
+    "arabic": GraphNodesProps(
+        root={
+            "text": "خط أنابيب الفيديو",
+            "node_style": "labeled_shape",
+            "shape": "rounded",
+            "children": [
+                {"text": "التجميع", "node_style": "labeled_shape", "shape": "circle", "shape_color": "#22C55E"},
+                {"text": "التحرير", "node_style": "text"},
+                {"text": "النهائي", "node_style": "labeled_shape", "shape": "square", "shape_color": "#F59E0B"},
             ],
         },
     ),

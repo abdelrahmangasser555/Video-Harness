@@ -1,0 +1,62 @@
+{
+  "background_style": "none",
+  "background_color": "#0F172A",
+  "grid_color": "#475569",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "\u0645\u0642\u0627\u0631\u0646\u0629 \u0627\u0644\u0646\u0645\u0627\u0630\u062c",
+  "column_headers": [
+    "\u0627\u0644\u0646\u0645\u0627\u0630\u062c",
+    "\u062c\u064a\u0645\u064a\u0646\u064a",
+    "\u0623\u0648\u0628\u0648\u0633",
+    "\u0641\u0627\u0628\u0644"
+  ],
+  "rows": [
+    {
+      "label": "\u0627\u0644\u0627\u0633\u062a\u062f\u0644\u0627\u0644",
+      "value_type": "number",
+      "values": [
+        "5.5",
+        "x",
+        "4.2"
+      ],
+      "label_at_seconds": 0.5,
+      "at_seconds": 2.0
+    },
+    {
+      "label": "\u0627\u0644\u0633\u0631\u0639\u0629",
+      "value_type": "rank",
+      "values": [
+        "high",
+        "medium",
+        "low"
+      ],
+      "label_at_seconds": 1.0,
+      "at_seconds": 2.8
+    },
+    {
+      "label": "\u0645\u062a\u0639\u062f\u062f \u0627\u0644\u0648\u0633\u0627\u0626\u0637",
+      "value_type": "boolean",
+      "values": [
+        "yes",
+        "yes",
+        "no"
+      ],
+      "label_at_seconds": 1.5,
+      "at_seconds": 3.6
+    }
+  ],
+  "timing_mode": "sequential",
+  "fade_run_time": 0.7,
+  "grid_draw_run_time": 1.0,
+  "title_fade_run_time": 0.75,
+  "header_fade_run_time": 0.65,
+  "row_height": 0.92,
+  "font_size": 28,
+  "header_font_size": 32,
+  "title_font_size": 40,
+  "label_color": "#E2E8F0",
+  "number_color": "#38BDF8",
+  "table_width": 11.5,
+  "top_buff": 0.65
+}

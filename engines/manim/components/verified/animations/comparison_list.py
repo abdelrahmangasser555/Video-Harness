@@ -29,6 +29,7 @@ from typing import Any, Literal
 
 from manim import Line, Rectangle, Scene, Text, UP, VGroup, config
 
+from components.verified.utilities.rtl_text import make_text
 from components.verified.utilities.timed_reveal import TimedWriteEntry, play_timed_fades
 from components.verified.wrappers.background_wrapper import BackgroundWrapperProps, add_background_to_scene
 
@@ -225,7 +226,7 @@ def _build_cell(
         stroke_width=0 if is_rank else 0.8,
         stroke_opacity=0.0 if is_rank else 0.55,
     )
-    text = Text(glyph, font_size=font_size, color=text_color)
+    text = make_text(glyph, font_size=font_size, color=text_color)
     text.move_to(bg.get_center())
     group = VGroup(bg, text)
     return ComparisonCell(group=group, background=bg, text=text)
@@ -354,7 +355,7 @@ def build_comparison_list(props: ComparisonListProps | dict) -> ComparisonListCa
 
     title_mob: Text | None = None
     if resolved.title:
-        title_mob = Text(resolved.title, font_size=resolved.title_font_size, color=resolved.label_color)
+        title_mob = make_text(resolved.title, font_size=resolved.title_font_size, color=resolved.label_color)
         title_mob.to_edge(UP, buff=resolved.top_buff)
 
     table_top_y = (title_mob.get_bottom()[1] - 0.35) if title_mob else config.frame_height / 2 - 0.8
@@ -612,6 +613,33 @@ PREVIEW_VARIANTS: dict[str, ComparisonListProps] = {
         rows=[
             {**row, "label_at_seconds": 0.2 + i * 0.25, "at_seconds": 1.2 + i * 0.5}
             for i, row in enumerate(_BASE_ROWS)
+        ],
+    ),
+    "arabic": ComparisonListProps(
+        title="مقارنة النماذج",
+        column_headers=["النماذج", "جيميني", "أوبوس", "فابل"],
+        rows=[
+            {
+                "label": "الاستدلال",
+                "value_type": "number",
+                "values": ["5.5", "x", "4.2"],
+                "label_at_seconds": 0.5,
+                "at_seconds": 2.0,
+            },
+            {
+                "label": "السرعة",
+                "value_type": "rank",
+                "values": ["high", "medium", "low"],
+                "label_at_seconds": 1.0,
+                "at_seconds": 2.8,
+            },
+            {
+                "label": "متعدد الوسائط",
+                "value_type": "boolean",
+                "values": ["yes", "yes", "no"],
+                "label_at_seconds": 1.5,
+                "at_seconds": 3.6,
+            },
         ],
     ),
 }

@@ -28,6 +28,7 @@ from typing import Any, Literal
 
 from manim import DOWN, LEFT, ORIGIN, Scene, Text, UP, VGroup, Write, config
 
+from components.verified.utilities.rtl_text import make_text
 from components.verified.utilities.timed_reveal import TimedWriteEntry, play_sequential_writes, play_timed_writes
 from components.verified.wrappers.background_wrapper import BackgroundWrapperProps, add_background_to_scene
 
@@ -122,7 +123,7 @@ def build_text_list(props: TextListProps | dict) -> TextListCard:
 
     parsed = _parse_items(resolved.items)
 
-    title = Text(
+    title = make_text(
         resolved.title,
         font_size=resolved.title_font_size,
         color=resolved.title_color,
@@ -132,7 +133,7 @@ def build_text_list(props: TextListProps | dict) -> TextListCard:
     item_mobjects: list[Text] = []
     for index, item in enumerate(parsed):
         line = _format_line(item.text, index, resolved.list_style)
-        item_mobjects.append(Text(line, font_size=resolved.item_font_size, color=resolved.item_color))
+        item_mobjects.append(make_text(line, font_size=resolved.item_font_size, color=resolved.item_color))
 
     items_group = VGroup(*item_mobjects).arrange(DOWN, buff=resolved.list_buff, aligned_edge=LEFT) if item_mobjects else VGroup()
 
@@ -251,6 +252,15 @@ PREVIEW_VARIANTS: dict[str, TextListProps] = {
             {"text": "First point at 5s", "at_seconds": 5.0, "order": 0},
             {"text": "Second at 8s", "at_seconds": 8.0, "order": 1},
             {"text": "Third at 12s", "at_seconds": 12.0, "order": 2},
+        ],
+    ),
+    "arabic": TextListProps(
+        title="النقاط الرئيسية",
+        list_style="bullet",
+        items=[
+            {"text": "شحن أسرع باستخدام مكونات قابلة لإعادة الاستخدام"},
+            {"text": "مزامنة الرسوم مع توقيت الكلام"},
+            {"text": "إبقاء المشاهد تصريحية عبر الخصائص"},
         ],
     ),
 }

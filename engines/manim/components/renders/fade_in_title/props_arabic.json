@@ -1,0 +1,20 @@
+{
+  "headline": "\u0627\u0644\u0641\u0635\u0644 \u0627\u0644\u0623\u0648\u0644",
+  "subtitle": "\u0645\u0642\u062f\u0645\u0629 \u0641\u064a \u0623\u062a\u0645\u062a\u0629 \u0627\u0644\u0641\u064a\u062f\u064a\u0648",
+  "headline_color": "#F8FAFC",
+  "subtitle_color": "#94A3B8",
+  "headline_font_size": 72,
+  "subtitle_font_size": 40,
+  "background_color": "#0F172A",
+  "background_style": "grid",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "buff": 0.55,
+  "write_run_time": 1.0,
+  "subtitle_write_run_time": 0.75,
+  "zoom_in_after": true,
+  "zoom_scale": 2.2,
+  "zoom_run_time": 1.1,
+  "zoom_hold_before": 0.2
+}

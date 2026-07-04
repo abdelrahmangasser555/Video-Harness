@@ -15,6 +15,17 @@ from components.verified.animations.fade_in_title import FadeInTitleProps, build
 from videoos_manim.props import merge_props
 
 
+def test_rtl_text() -> None:
+    from components.verified.utilities.rtl_text import contains_arabic, make_text, prepare_display_text
+
+    assert contains_arabic("مرحبا")
+    assert not contains_arabic("Hello")
+    shaped = prepare_display_text("مرحبا")
+    assert shaped != "مرحبا"
+    mob = make_text("العربية")
+    assert mob is not None
+
+
 def test_power_rule_latex() -> None:
     assert "3x^2" in power_rule_derivative_latex("x", 3)
 

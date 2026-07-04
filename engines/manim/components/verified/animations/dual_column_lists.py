@@ -36,6 +36,7 @@ from typing import Any, Literal
 
 from manim import DOWN, LEFT, Line, RIGHT, Rectangle, Scene, Text, UP, VGroup, Write, config
 
+from components.verified.utilities.rtl_text import make_text
 from components.verified.utilities.timed_reveal import TimedWriteEntry, play_sequential_writes, play_timed_writes
 from components.verified.wrappers.background_wrapper import BackgroundWrapperProps, add_background_to_scene
 
@@ -158,11 +159,11 @@ def _build_panel(
         stroke_width=0,
     )
 
-    header = Text(title, font_size=props.header_font_size, color=text_color)
+    header = make_text(title, font_size=props.header_font_size, color=text_color)
 
     item_mobjects: list[Text] = []
     for item in items:
-        item_mobjects.append(Text(f"• {item.text}", font_size=props.font_size, color=text_color))
+        item_mobjects.append(make_text(f"• {item.text}", font_size=props.font_size, color=text_color))
 
     items_group = VGroup(*item_mobjects).arrange(DOWN, buff=0.3) if item_mobjects else VGroup()
 
@@ -225,7 +226,7 @@ def build_dual_column_lists(props: DualColumnListsProps | dict) -> DualColumnLis
     title_mob: Text | None = None
     content_top_y = config.frame_height / 2 - resolved.top_buff
     if resolved.title:
-        title_mob = Text(resolved.title, font_size=resolved.title_font_size, color="#F1F5F9")
+        title_mob = make_text(resolved.title, font_size=resolved.title_font_size, color="#F1F5F9")
         title_mob.to_edge(UP, buff=resolved.top_buff)
         content_top_y = title_mob.get_bottom()[1] - resolved.title_buff
 
@@ -441,6 +442,19 @@ PREVIEW_VARIANTS: dict[str, DualColumnListsProps] = {
         background_style="none",
         left_items=PREVIEW_PROPS.left_items,
         right_items=PREVIEW_PROPS.right_items,
+    ),
+    "arabic": DualColumnListsProps(
+        title="البناء مقابل الشراء",
+        left_title="المزايا",
+        right_title="العيوب",
+        left_items=[
+            {"text": "إطلاق أسرع"},
+            {"text": "سهل إعادة الاستخدام"},
+        ],
+        right_items=[
+            {"text": "يحتاج تحسين"},
+            {"text": "أجزاء أكثر"},
+        ],
     ),
 }
 

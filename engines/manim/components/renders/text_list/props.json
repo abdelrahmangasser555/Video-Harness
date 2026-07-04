@@ -1,0 +1,33 @@
+{
+  "background_style": "none",
+  "background_color": "#0F172A",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Key Points",
+  "items": [
+    {
+      "text": "Ship faster with reusable components"
+    },
+    {
+      "text": "Sync animations to speech timestamps"
+    },
+    {
+      "text": "Keep scenes declarative via props"
+    }
+  ],
+  "list_style": "bullet",
+  "timing_mode": "sequential",
+  "sequential_gap": 0.45,
+  "write_run_time": 0.6,
+  "title_transition_run_time": 0.85,
+  "title_scale_after": 0.72,
+  "title_font_size": 52,
+  "item_font_size": 34,
+  "title_color": "#F8FAFC",
+  "item_color": "#E2E8F0",
+  "top_buff": 0.55,
+  "left_buff": 0.65,
+  "list_buff": 0.32,
+  "title_to_list_buff": 0.42
+}

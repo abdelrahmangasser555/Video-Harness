@@ -1,0 +1,46 @@
+{
+  "background_style": "none",
+  "background_color": "#0F172A",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "root": {
+    "text": "Video Pipeline",
+    "node_style": "labeled_shape",
+    "shape": "rounded",
+    "children": [
+      {
+        "text": "Assembly",
+        "node_style": "labeled_shape",
+        "shape": "circle",
+        "shape_color": "#22C55E"
+      },
+      {
+        "text": "Editing",
+        "node_style": "text"
+      },
+      {
+        "text": "Final",
+        "node_style": "shape",
+        "shape": "square",
+        "shape_color": "#F59E0B"
+      }
+    ]
+  },
+  "timing_mode": "sequential",
+  "sequential_gap": 0.5,
+  "child_at_seconds": 2.5,
+  "root_write_run_time": 0.85,
+  "child_write_run_time": 0.65,
+  "root_transition_run_time": 1.0,
+  "root_scale_after": 0.55,
+  "edge_color": "#64748B",
+  "edge_stroke_width": 2.4,
+  "default_shape_color": "#3B82F6",
+  "default_text_color": "#F8FAFC",
+  "shape_font_size": 26,
+  "label_font_size": 30,
+  "root_top_y": 2.35,
+  "level_spacing": 1.55,
+  "sibling_buff": 1.2
+}

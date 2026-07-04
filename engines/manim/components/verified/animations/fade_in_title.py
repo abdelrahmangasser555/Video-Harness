@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from manim import DOWN, Scene, Text, VGroup, Write
 
 from components.verified.utilities.backgrounds import BackgroundStyle, build_scene_background
+from components.verified.utilities.rtl_text import make_text
 
 COMPONENT_NAME = "fade_in_title"
 COMPONENT_CATEGORY = "animations"
@@ -74,7 +75,7 @@ def build_fade_in_title(props: FadeInTitleProps | dict) -> TitleCard:
         dot_spacing=resolved.dot_spacing,
     )
 
-    headline = Text(
+    headline = make_text(
         resolved.headline,
         font_size=resolved.headline_font_size,
         color=resolved.headline_color,
@@ -82,7 +83,7 @@ def build_fade_in_title(props: FadeInTitleProps | dict) -> TitleCard:
     text_parts = [headline]
     if resolved.subtitle:
         text_parts.append(
-            Text(
+            make_text(
                 resolved.subtitle,
                 font_size=resolved.subtitle_font_size,
                 color=resolved.subtitle_color,
@@ -140,16 +141,36 @@ def play_fade_in_title(scene: Scene, card: TitleCard, props: FadeInTitleProps | 
 
 PREVIEW_PROPS = FadeInTitleProps(
     headline="Chapter 1",
-    subtitle="الدنيا الخاصة بي",
+    subtitle="Introduction",
     background_style="grid",
     headline_color="#F8FAFC",
     subtitle_color="#94A3B8",
     zoom_in_after=True,
 )
 
+PREVIEW_VARIANTS: dict[str, FadeInTitleProps] = {
+    "default": PREVIEW_PROPS,
+    "arabic": FadeInTitleProps(
+        headline="الفصل الأول",
+        subtitle="مقدمة في أتمتة الفيديو",
+        background_style="grid",
+        headline_color="#F8FAFC",
+        subtitle_color="#94A3B8",
+        zoom_in_after=True,
+    ),
+}
+
+
+def _preview_props() -> FadeInTitleProps:
+    import os
+
+    variant = os.environ.get("VIDEOOS_PREVIEW_VARIANT", "default")
+    return PREVIEW_VARIANTS.get(variant, PREVIEW_PROPS)
+
 
 class PreviewScene(Scene):
     def construct(self) -> None:
-        card = build_fade_in_title(PREVIEW_PROPS)
-        play_fade_in_title(self, card, PREVIEW_PROPS)
+        props = _preview_props()
+        card = build_fade_in_title(props)
+        play_fade_in_title(self, card, props)
         self.wait(0.4)

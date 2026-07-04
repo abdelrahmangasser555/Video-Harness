@@ -131,6 +131,8 @@ uv run python -m core.scenes.rerender --project project_test_001
 | `fade_in_title` | animations | Title + subtitle with Write, grid/dotted bg, optional zoom punch |
 | `dual_column_lists` | animations | Two tinted columns (adv/dis or any pair) with timed/sequential Write |
 | `comparison_list` | animations | Benchmark table — boolean, rank, or number rows at explicit times |
+| `text_list` | animations | Title moves top-left then bullet/numbered list with timed reveals |
+| `graph_nodes` | animations | Node tree — root center reveal, children branch with edges |
 | `equation_step` | animations | LaTeX equation write-in |
 | `slide_up` | transitions | Fade in from below |
 | `jump_in` | transitions | Bounce scale entrance |
@@ -139,6 +141,7 @@ uv run python -m core.scenes.rerender --project project_test_001
 | `backgrounds` | utilities | Solid / grid / dotted full-frame backgrounds |
 | `zoom_in_on_text` | utilities | Cinematic zoom punch after text appears |
 | `timed_reveal` | utilities | Absolute-time or sequential Write scheduling |
+| `rtl_text` | utilities | Arabic RTL reshape + `make_text` helper |
 | `background_wrapper` | wrappers | Mix-in background props (none/solid/grid/dotted) for any animation |
 | `axes_helper` | utilities | Styled Axes builder |
 | `calculus_labels` | utilities | Derivative / integral LaTeX strings |

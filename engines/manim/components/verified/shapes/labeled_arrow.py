@@ -15,7 +15,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from manim import Arrow, FadeIn, Scene, Text, VGroup
+from manim import Arrow, FadeIn, Scene, VGroup
+
+from components.verified.utilities.rtl_text import make_text
 
 COMPONENT_NAME = "labeled_arrow"
 COMPONENT_CATEGORY = "shapes"
@@ -35,16 +37,28 @@ def build_labeled_arrow(props: LabeledArrowProps | dict) -> VGroup:
 
     resolved = merge_props(LabeledArrowProps, props, None)
     arrow = Arrow(resolved.start, resolved.end, color=resolved.color, buff=0.1)
-    label = Text(resolved.label, font_size=28, color=resolved.color)
+    label = make_text(resolved.label, font_size=28, color=resolved.color)
     label.next_to(arrow, direction=arrow.get_unit_vector(), buff=resolved.buff)
     return VGroup(arrow, label)
 
 
 PREVIEW_PROPS = LabeledArrowProps(label="next step")
 
+PREVIEW_VARIANTS: dict[str, LabeledArrowProps] = {
+    "default": PREVIEW_PROPS,
+    "arabic": LabeledArrowProps(label="الخطوة التالية"),
+}
+
+
+def _preview_props() -> LabeledArrowProps:
+    import os
+
+    variant = os.environ.get("VIDEOOS_PREVIEW_VARIANT", "default")
+    return PREVIEW_VARIANTS.get(variant, PREVIEW_PROPS)
+
 
 class PreviewScene(Scene):
     def construct(self) -> None:
-        group = build_labeled_arrow(PREVIEW_PROPS)
+        group = build_labeled_arrow(_preview_props())
         self.play(FadeIn(group), run_time=0.7)
         self.wait(0.6)
