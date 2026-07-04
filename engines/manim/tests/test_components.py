@@ -20,10 +20,18 @@ def test_rtl_text() -> None:
 
     assert contains_arabic("مرحبا")
     assert not contains_arabic("Hello")
-    shaped = prepare_display_text("مرحبا")
-    assert shaped != "مرحبا"
+    assert prepare_display_text("مرحبا") == "مرحبا"
     mob = make_text("العربية")
     assert mob is not None
+
+
+def test_image_resolve() -> None:
+    from components.verified.utilities.image_display import build_image, resolve_image_path
+
+    path = resolve_image_path("projects/project_test_001/raw/img1.jpeg")
+    assert path.is_file()
+    image = build_image({"path": "projects/project_test_001/raw/img1.jpeg"})
+    assert image.width > 0
 
 
 def test_power_rule_latex() -> None:
@@ -102,7 +110,7 @@ def test_comparison_formatters() -> None:
 
 
 def test_text_list_build() -> None:
-    from components.verified.animations.text_list import TextListProps, build_text_list, _format_line
+    from components.verified.animations.text_list import TextListProps, build_text_list
 
     card = build_text_list(
         TextListProps(
@@ -111,9 +119,21 @@ def test_text_list_build() -> None:
             list_style="numbered",
         )
     )
-    assert len(card.item_mobjects) == 2
-    assert _format_line("Hi", 0, "numbered") == "1. Hi"
-    assert _format_line("Hi", 1, "bullet") == "• Hi"
+    assert len(card.rows) == 2
+    assert card.rows[0].number_label == "1."
+
+
+def test_text_list_nested() -> None:
+    from components.verified.animations.text_list import TextListProps, build_text_list
+
+    card = build_text_list(
+        TextListProps(
+            items=[{"text": "Root", "children": [{"text": "Child"}]}],
+            list_style="numbered",
+        )
+    )
+    assert len(card.rows) == 2
+    assert card.rows[1].number_label == "1.1."
 
 
 def test_graph_nodes_build() -> None:

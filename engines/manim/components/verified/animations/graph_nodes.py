@@ -10,6 +10,7 @@ Node styles (``node_style`` per node):
   - shape — colored shape only (no label)
   - text — label text only
   - labeled_shape — text centered inside a shape (default)
+  - image — ``image`` path/URL displayed instead of text
 
 Trees support arbitrary nesting — each node may define ``children`` recursively.
 
@@ -47,6 +48,7 @@ from manim import (
     config,
 )
 
+from components.verified.utilities.image_display import ImageDisplayProps, build_image
 from components.verified.utilities.rtl_text import make_text
 from components.verified.utilities.timed_reveal import TimedWriteEntry, play_timed_fades, play_timed_writes
 from components.verified.wrappers.background_wrapper import BackgroundWrapperProps, add_background_to_scene
@@ -55,13 +57,14 @@ COMPONENT_NAME = "graph_nodes"
 COMPONENT_CATEGORY = "animations"
 
 TimingMode = Literal["sequential", "absolute"]
-NodeStyle = Literal["shape", "text", "labeled_shape"]
+NodeStyle = Literal["shape", "text", "labeled_shape", "image"]
 ShapeKind = Literal["circle", "square", "rounded"]
 
 
 @dataclass
 class GraphNodeSpec:
     text: str = ""
+    image: str | None = None
     node_style: NodeStyle = "labeled_shape"
     shape: ShapeKind = "circle"
     shape_color: str | None = None
@@ -107,7 +110,8 @@ class GraphNodesProps(BackgroundWrapperProps):
     shape_font_size: int = 26
     label_font_size: int = 30
     root_top_y: float = 2.35
-    level_spacing: float = 1.55
+    level_spacing: float = 2.45
+    child_span_factor: float = 0.62
     sibling_buff: float = 1.2
 
 
@@ -116,6 +120,7 @@ def _parse_node(raw: dict[str, Any], index: int = 0) -> GraphNodeSpec:
     children = [_parse_node(child, child_index) for child_index, child in enumerate(children_raw)]
     return GraphNodeSpec(
         text=str(raw.get("text", "")),
+        image=raw.get("image"),
         node_style=raw.get("node_style", "labeled_shape"),
         shape=raw.get("shape", "circle"),
         shape_color=raw.get("shape_color"),
@@ -176,8 +181,17 @@ def _build_node_visual(spec: GraphNodeSpec, props: GraphNodesProps, depth: int =
 
     shape_mob: Circle | Square | RoundedRectangle | None = None
     label: Text | None = None
+    image_mob = None
 
-    if spec.node_style in {"shape", "labeled_shape"}:
+    if spec.node_style == "image" and spec.image:
+        image_mob = build_image(
+            ImageDisplayProps(
+                path=spec.image,
+                max_width=2.0,
+                max_height=1.15,
+            )
+        )
+    elif spec.node_style in {"shape", "labeled_shape"}:
         shape_mob = _make_shape(spec.shape, shape_color, font_size)
 
     if spec.node_style in {"text", "labeled_shape"} and spec.text:
@@ -186,6 +200,8 @@ def _build_node_visual(spec: GraphNodeSpec, props: GraphNodesProps, depth: int =
             label.move_to(shape_mob.get_center())
 
     parts: list[Any] = []
+    if image_mob is not None:
+        parts.append(image_mob)
     if shape_mob is not None:
         parts.append(shape_mob)
     if label is not None:
@@ -228,12 +244,14 @@ def _layout_subtree(
     if child_count == 0:
         return
 
-    span = x_right - x_left
+    span = (x_right - x_left) * props.child_span_factor
+    child_left = x_center - span / 2
+    child_right = x_center + span / 2
     slice_w = span / child_count
     for index, child in enumerate(node.children):
-        child_left = x_left + index * slice_w
-        child_right = child_left + slice_w
-        _layout_subtree(child, props, x_left=child_left, x_right=child_right, parent=node)
+        child_x_left = child_left + index * slice_w
+        child_x_right = child_x_left + slice_w
+        _layout_subtree(child, props, x_left=child_x_left, x_right=child_x_right, parent=node)
 
 
 def _collect_reveal_order(node: GraphNodeVisual) -> list[GraphNodeVisual]:
@@ -245,6 +263,8 @@ def _collect_reveal_order(node: GraphNodeVisual) -> list[GraphNodeVisual]:
 
 
 def _reveal_mobject(node: GraphNodeVisual) -> Any:
+    if node.spec.node_style == "image":
+        return node.group
     if node.spec.node_style == "shape" and node.shape is not None:
         return node.shape
     if node.spec.node_style == "text" and node.label is not None:
@@ -281,7 +301,7 @@ def _play_node_reveal(scene: Scene, node: GraphNodeVisual, run_time: float) -> N
     if node.edge is not None:
         scene.play(Create(node.edge), run_time=run_time * 0.85)
     target = _reveal_mobject(node)
-    if node.spec.node_style == "shape":
+    if node.spec.node_style in {"shape", "image"}:
         scene.play(FadeIn(target), run_time=run_time)
     elif node.spec.node_style == "text":
         scene.play(Write(target), run_time=run_time)
@@ -337,7 +357,7 @@ def play_graph_nodes(
                     )
                 )
             target = _reveal_mobject(node)
-            if node.spec.node_style == "shape":
+            if node.spec.node_style in {"shape", "image"}:
                 fade_entries.append(
                     TimedWriteEntry(mobject=target, at_seconds=at, run_time=resolved.child_write_run_time)
                 )
@@ -433,6 +453,24 @@ PREVIEW_VARIANTS: dict[str, GraphNodesProps] = {
                 {"text": "التجميع", "node_style": "labeled_shape", "shape": "circle", "shape_color": "#22C55E"},
                 {"text": "التحرير", "node_style": "text"},
                 {"text": "النهائي", "node_style": "labeled_shape", "shape": "square", "shape_color": "#F59E0B"},
+            ],
+        },
+    ),
+    "with_images": GraphNodesProps(
+        root={
+            "text": "Media Pipeline",
+            "node_style": "labeled_shape",
+            "shape": "rounded",
+            "children": [
+                {
+                    "node_style": "image",
+                    "image": "projects/project_test_001/raw/img1.jpeg",
+                },
+                {
+                    "node_style": "image",
+                    "image": "projects/project_test_001/raw/img2.jpeg",
+                },
+                {"text": "Export", "node_style": "labeled_shape", "shape": "circle"},
             ],
         },
     ),

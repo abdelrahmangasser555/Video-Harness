@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 ENGINE_ROOT = Path(__file__).resolve().parents[1]
+REPO_ROOT = ENGINE_ROOT.parent.parent
 
 COMPONENTS_DIR = ENGINE_ROOT / "components"
 VERIFIED_COMPONENTS_DIR = COMPONENTS_DIR / "verified"

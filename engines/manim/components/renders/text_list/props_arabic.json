@@ -10,13 +10,22 @@
       "text": "\u0634\u062d\u0646 \u0623\u0633\u0631\u0639 \u0628\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0645\u0643\u0648\u0646\u0627\u062a \u0642\u0627\u0628\u0644\u0629 \u0644\u0625\u0639\u0627\u062f\u0629 \u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645"
     },
     {
-      "text": "\u0645\u0632\u0627\u0645\u0646\u0629 \u0627\u0644\u0631\u0633\u0648\u0645 \u0645\u0639 \u062a\u0648\u0642\u064a\u062a \u0627\u0644\u0643\u0644\u0627\u0645"
+      "text": "\u0645\u0632\u0627\u0645\u0646\u0629 \u0627\u0644\u0631\u0633\u0648\u0645 \u0645\u0639 \u0627\u0644\u0643\u0644\u0627\u0645",
+      "children": [
+        {
+          "text": "\u062a\u0648\u0642\u064a\u062a \u0645\u0637\u0644\u0642 \u0645\u0646 \u0628\u062f\u0627\u064a\u0629 \u0627\u0644\u0641\u064a\u062f\u064a\u0648"
+        },
+        {
+          "text": "\u0645\u0639\u062f\u0644 \u062a\u0634\u063a\u064a\u0644 \u0645\u062a\u0632\u0627\u0645\u0646"
+        }
+      ]
     },
     {
       "text": "\u0625\u0628\u0642\u0627\u0621 \u0627\u0644\u0645\u0634\u0627\u0647\u062f \u062a\u0635\u0631\u064a\u062d\u064a\u0629 \u0639\u0628\u0631 \u0627\u0644\u062e\u0635\u0627\u0626\u0635"
     }
   ],
   "list_style": "bullet",
+  "list_align": "right",
   "timing_mode": "sequential",
   "sequential_gap": 0.45,
   "write_run_time": 0.6,
@@ -24,10 +33,12 @@
   "title_scale_after": 0.72,
   "title_font_size": 52,
   "item_font_size": 34,
-  "title_color": "#F8FAFC",
+  "title_color": "#FBBF24",
   "item_color": "#E2E8F0",
   "top_buff": 0.55,
   "left_buff": 0.65,
+  "right_buff": 0.85,
   "list_buff": 0.32,
-  "title_to_list_buff": 0.42
+  "title_to_list_buff": 0.42,
+  "level_indent": 0.55
 }

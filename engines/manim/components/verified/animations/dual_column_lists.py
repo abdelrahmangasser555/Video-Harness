@@ -36,7 +36,7 @@ from typing import Any, Literal
 
 from manim import DOWN, LEFT, Line, RIGHT, Rectangle, Scene, Text, UP, VGroup, Write, config
 
-from components.verified.utilities.rtl_text import make_text
+from components.verified.utilities.rtl_text import make_list_line, make_text
 from components.verified.utilities.timed_reveal import TimedWriteEntry, play_sequential_writes, play_timed_writes
 from components.verified.wrappers.background_wrapper import BackgroundWrapperProps, add_background_to_scene
 
@@ -163,7 +163,15 @@ def _build_panel(
 
     item_mobjects: list[Text] = []
     for item in items:
-        item_mobjects.append(make_text(f"• {item.text}", font_size=props.font_size, color=text_color))
+        item_mobjects.append(
+            make_list_line(
+                item.text,
+                marker="•",
+                style="bullet",
+                font_size=props.font_size,
+                color=text_color,
+            )
+        )
 
     items_group = VGroup(*item_mobjects).arrange(DOWN, buff=0.3) if item_mobjects else VGroup()
 

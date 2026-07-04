@@ -67,9 +67,11 @@ def sync_renders(
         if category and ref.category != category:
             continue
         if ref.category in SKIP_PREVIEW_CATEGORIES:
-            continue
-
-        module = load_component_module(ref)
+            module = load_component_module(ref)
+            if not hasattr(module, "PreviewScene"):
+                continue
+        else:
+            module = load_component_module(ref)
         if not hasattr(module, "PreviewScene"):
             continue
 

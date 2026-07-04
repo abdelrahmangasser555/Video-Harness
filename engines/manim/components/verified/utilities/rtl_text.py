@@ -1,32 +1,33 @@
 """
 RtlText — Arabic/RTL display helpers for Manim Text mobjects.
 
-Arabic strings passed through props are reshaped and bidirectionally reordered
-before rendering so they display correctly in Manim ``Text()``.
+Manim renders Arabic via Pango/HarfBuzz in **logical order** (as typed).
+Do not run ``bidi.get_display`` — that breaks joining and direction in Pango.
+
+For mixed markers (bullets, numbers) with Arabic body text, use
+``make_list_line`` so the marker and body are separate mobjects.
 
 Functions:
-  - contains_arabic(text) — detect Arabic script in a string
-  - prepare_display_text(text) — reshape + bidi reorder when Arabic is present
-  - make_text(text, **kwargs) — drop-in ``Text`` factory with RTL handling
-  - apply_rtl_to_props(props, text_fields) — normalize selected string props on a dataclass
+  - contains_arabic(text)
+  - prepare_display_text(text) — passthrough logical Arabic for Pango
+  - make_text(text, **kwargs) — drop-in Text factory
+  - make_list_line(marker, text, **kwargs) — bullet/number + body with RTL layout
 """
 
 from __future__ import annotations
 
 import re
 from dataclasses import fields, is_dataclass
-from typing import Any
+from typing import Any, Literal
 
-import arabic_reshaper
-from bidi.algorithm import get_display
-from manim import Text
+from manim import RIGHT, Text, VGroup
 
 COMPONENT_NAME = "rtl_text"
 COMPONENT_CATEGORY = "utilities"
 
 _ARABIC_RE = re.compile(r"[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]")
 
-DEFAULT_ARABIC_FONT = "Arial"
+DEFAULT_ARABIC_FONT = "sans-serif"
 
 
 def contains_arabic(text: str) -> bool:
@@ -35,19 +36,15 @@ def contains_arabic(text: str) -> bool:
 
 
 def prepare_display_text(text: str, *, rtl: bool | None = None) -> str:
-    """Reshape and reorder text for correct RTL display in Manim."""
+    """Return text ready for Manim ``Text`` (logical order for Pango bidi)."""
     if not text:
         return text
-    use_rtl = contains_arabic(text) if rtl is None else rtl
-    if not use_rtl:
-        return text
-    reshaped = arabic_reshaper.reshape(text)
-    return get_display(reshaped)
+    return text
 
 
 def resolve_text_font(text: str, font: str | None = None) -> str | None:
-    """Pick an Arabic-capable font when the string contains Arabic."""
-    if font is not None:
+    """Pick a font that joins Arabic glyphs correctly."""
+    if font:
         return font
     if contains_arabic(text):
         return DEFAULT_ARABIC_FONT
@@ -59,15 +56,44 @@ def make_text(
     *,
     font: str | None = None,
     rtl: bool | None = None,
+    disable_ligatures: bool = False,
     **kwargs: Any,
 ) -> Text:
-    """Create a Manim Text mobject with automatic Arabic RTL shaping."""
+    """Create a Manim Text mobject with Arabic-aware font selection."""
     display = prepare_display_text(text, rtl=rtl)
     text_kwargs = dict(kwargs)
     resolved_font = resolve_text_font(text, font)
     if resolved_font is not None:
         text_kwargs["font"] = resolved_font
-    return Text(display, **text_kwargs)
+    return Text(display, disable_ligatures=disable_ligatures, **text_kwargs)
+
+
+def make_list_line(
+    body: str,
+    *,
+    marker: str = "",
+    style: Literal["bullet", "numbered", "none"] = "bullet",
+    number_label: str = "",
+    font_size: int = 34,
+    color: str = "#E2E8F0",
+    font: str | None = None,
+    buff: float = 0.2,
+    **kwargs: Any,
+) -> Text | VGroup:
+    """Build one list row; Arabic rows place the marker on the visual right."""
+    if style == "none" or not marker:
+        return make_text(body, font_size=font_size, color=color, font=font, **kwargs)
+
+    label = marker if style == "bullet" else number_label
+    if not contains_arabic(body):
+        prefix = f"{label} " if label else ""
+        return make_text(f"{prefix}{body}", font_size=font_size, color=color, font=font, **kwargs)
+
+    body_mob = make_text(body, font_size=font_size, color=color, font=font, **kwargs)
+    if not label:
+        return body_mob
+    marker_mob = make_text(label, font_size=font_size, color=color, font=font, **kwargs)
+    return VGroup(body_mob, marker_mob).arrange(RIGHT, buff=buff)
 
 
 def apply_rtl_to_props(props: Any, text_fields: set[str] | None = None) -> Any:

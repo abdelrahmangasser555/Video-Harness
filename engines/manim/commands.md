@@ -141,7 +141,8 @@ uv run python -m core.scenes.rerender --project project_test_001
 | `backgrounds` | utilities | Solid / grid / dotted full-frame backgrounds |
 | `zoom_in_on_text` | utilities | Cinematic zoom punch after text appears |
 | `timed_reveal` | utilities | Absolute-time or sequential Write scheduling |
-| `rtl_text` | utilities | Arabic RTL reshape + `make_text` helper |
+| `rtl_text` | utilities | Arabic RTL via Pango logical order + `make_text` / `make_list_line` |
+| `image_display` | utilities | Load local path or URL into ``ImageMobject`` |
 | `background_wrapper` | wrappers | Mix-in background props (none/solid/grid/dotted) for any animation |
 | `axes_helper` | utilities | Styled Axes builder |
 | `calculus_labels` | utilities | Derivative / integral LaTeX strings |
