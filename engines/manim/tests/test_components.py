@@ -58,6 +58,22 @@ def test_dual_column_build() -> None:
     assert len(card.right.item_mobjects) == 1
 
 
+def test_dual_column_fullscreen_split() -> None:
+    from components.verified.animations.dual_column_lists import (
+        DualColumnListsProps,
+        build_dual_column_lists,
+    )
+
+    card = build_dual_column_lists(
+        DualColumnListsProps(
+            layout_mode="fullscreen_split",
+            left_items=[{"text": "A"}],
+            right_items=[{"text": "B"}],
+        )
+    )
+    assert card.left.background.width == card.right.background.width
+
+
 def test_comparison_formatters() -> None:
     from components.verified.animations.comparison_list import (
         ComparisonListProps,

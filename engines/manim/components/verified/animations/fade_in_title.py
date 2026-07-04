@@ -140,7 +140,7 @@ def play_fade_in_title(scene: Scene, card: TitleCard, props: FadeInTitleProps | 
 
 PREVIEW_PROPS = FadeInTitleProps(
     headline="Chapter 1",
-    subtitle="Why this matters",
+    subtitle="الدنيا الخاصة بي",
     background_style="grid",
     headline_color="#F8FAFC",
     subtitle_color="#94A3B8",

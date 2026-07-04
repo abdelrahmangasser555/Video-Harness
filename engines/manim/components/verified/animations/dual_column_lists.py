@@ -11,6 +11,7 @@ Animation order (when title is set):
   4. List items (sequential or absolute timing)
 
 Customizable props:
+  - layout_mode (str): panel | fullscreen_split
   - title (str | None): optional heading above both columns
   - left_title / right_title (str): column headers
   - left_color / right_color (str): accent colors for headers and text
@@ -42,6 +43,7 @@ COMPONENT_NAME = "dual_column_lists"
 COMPONENT_CATEGORY = "animations"
 
 TimingMode = Literal["sequential", "absolute"]
+LayoutMode = Literal["panel", "fullscreen_split"]
 
 
 @dataclass
@@ -77,11 +79,15 @@ class DualColumnListsCard:
 @dataclass
 class DualColumnListsProps(BackgroundWrapperProps):
     title: str | None = None
+    layout_mode: LayoutMode = "panel"
     left_title: str = "Advantages"
     right_title: str = "Disadvantages"
     left_color: str = "#22C55E"
     right_color: str = "#EF4444"
+    left_text_color: str | None = None
+    right_text_color: str | None = None
     panel_opacity: float = 0.14
+    fullscreen_fill_opacity: float = 0.44
     panel_fill: str = "#0F172A"
     divider_opacity: float = 0.32
     divider_color: str = "#94A3B8"
@@ -112,6 +118,16 @@ def _parse_items(raw_items: list[dict[str, Any]], column: Literal["left", "right
     return parsed
 
 
+def _text_color(props: DualColumnListsProps, side: Literal["left", "right"], accent: str) -> str:
+    if side == "left" and props.left_text_color is not None:
+        return props.left_text_color
+    if side == "right" and props.right_text_color is not None:
+        return props.right_text_color
+    if props.layout_mode == "fullscreen_split":
+        return "#F8FAFC"
+    return accent
+
+
 def _build_panel(
     *,
     title: str,
@@ -123,38 +139,51 @@ def _build_panel(
 ) -> DualColumnPanel:
     frame_w = config.frame_width
     frame_h = config.frame_height
-    panel_w = frame_w / 2 - 0.28
-    panel_h = frame_h - content_top_y - 0.45
+    text_color = _text_color(props, side, accent)
+
+    if props.layout_mode == "fullscreen_split":
+        panel_w = frame_w / 2
+        panel_h = frame_h
+        fill_opacity = props.fullscreen_fill_opacity
+    else:
+        panel_w = frame_w / 2 - 0.28
+        panel_h = frame_h - content_top_y - 0.45
+        fill_opacity = props.panel_opacity
 
     background = Rectangle(
         width=panel_w,
         height=panel_h,
         fill_color=accent,
-        fill_opacity=props.panel_opacity,
+        fill_opacity=fill_opacity,
         stroke_width=0,
     )
 
-    header = Text(title, font_size=props.header_font_size, color=accent)
+    header = Text(title, font_size=props.header_font_size, color=text_color)
 
     item_mobjects: list[Text] = []
     for item in items:
-        item_mobjects.append(Text(f"• {item.text}", font_size=props.font_size, color=accent))
+        item_mobjects.append(Text(f"• {item.text}", font_size=props.font_size, color=text_color))
 
     items_group = VGroup(*item_mobjects).arrange(DOWN, buff=0.3) if item_mobjects else VGroup()
 
-    panel_top = content_top_y
-    background.move_to([0, panel_top - panel_h / 2, 0])
-    if side == "left":
-        background.to_edge(LEFT, buff=0.18)
+    if props.layout_mode == "fullscreen_split":
+        half_center_x = -frame_w / 4 if side == "left" else frame_w / 4
+        background.move_to([half_center_x, 0, 0])
+        header_y = content_top_y - 0.38
+        header.move_to([half_center_x, header_y, 0])
     else:
-        background.to_edge(RIGHT, buff=0.18)
-
-    header_y = panel_top - 0.38
-    header.move_to([background.get_center()[0], header_y, 0])
+        panel_top = content_top_y
+        background.move_to([0, panel_top - panel_h / 2, 0])
+        if side == "left":
+            background.to_edge(LEFT, buff=0.18)
+        else:
+            background.to_edge(RIGHT, buff=0.18)
+        header_y = panel_top - 0.38
+        header.move_to([background.get_center()[0], header_y, 0])
 
     if item_mobjects:
         items_group.next_to(header, DOWN, buff=0.38)
-        items_group.set_x(background.get_center()[0])
+        items_group.set_x(header.get_center()[0])
 
     content = VGroup(header, items_group)
 
@@ -218,27 +247,37 @@ def build_dual_column_lists(props: DualColumnListsProps | dict) -> DualColumnLis
     )
 
     rule_y = left_panel.header.get_bottom()[1] - 0.18
-    panel_bottom = min(left_panel.background.get_bottom()[1], right_panel.background.get_bottom()[1])
-    panel_top = max(left_panel.background.get_top()[1], right_panel.background.get_top()[1])
+
+    if resolved.layout_mode == "fullscreen_split":
+        frame_h = config.frame_height
+        divider_top = frame_h / 2 - 0.05
+        divider_bottom = -frame_h / 2 + 0.05
+        left_rule_start = -config.frame_width / 2
+        right_rule_end = config.frame_width / 2
+    else:
+        divider_top = max(left_panel.background.get_top()[1], right_panel.background.get_top()[1]) + 0.05
+        divider_bottom = min(left_panel.background.get_bottom()[1], right_panel.background.get_bottom()[1]) - 0.05
+        left_rule_start = left_panel.background.get_left()[0] + 0.12
+        right_rule_end = right_panel.background.get_right()[0] - 0.12
 
     divider = Line(
-        [0, panel_top + 0.05, 0],
-        [0, panel_bottom - 0.05, 0],
+        [0, divider_top, 0],
+        [0, divider_bottom, 0],
         color=resolved.divider_color,
         stroke_width=2.2,
         stroke_opacity=resolved.divider_opacity,
     )
 
     left_rule = Line(
-        [left_panel.background.get_left()[0] + 0.12, rule_y, 0],
+        [left_rule_start, rule_y, 0],
         [0, rule_y, 0],
-        color=resolved.left_color,
+        color=_text_color(resolved, "left", resolved.left_color),
         stroke_width=3,
     )
     right_rule = Line(
         [0, rule_y, 0],
-        [right_panel.background.get_right()[0] - 0.12, rule_y, 0],
-        color=resolved.right_color,
+        [right_rule_end, rule_y, 0],
+        color=_text_color(resolved, "right", resolved.right_color),
         stroke_width=3,
     )
 
@@ -280,7 +319,7 @@ def play_dual_column_lists(
     props: DualColumnListsProps | dict | None = None,
 ) -> None:
     """Animate title → drawn lines → headers → list items."""
-    from manim import Create
+    from manim import Create, FadeIn
 
     from videoos_manim.props import merge_props
 
@@ -288,7 +327,14 @@ def play_dual_column_lists(
 
     add_background_to_scene(scene, resolved)
 
-    scene.add(card.left.background, card.right.background)
+    if resolved.layout_mode == "fullscreen_split":
+        scene.play(
+            FadeIn(card.left.background),
+            FadeIn(card.right.background),
+            run_time=resolved.line_draw_run_time * 0.6,
+        )
+    else:
+        scene.add(card.left.background, card.right.background)
 
     if card.title is not None:
         scene.play(Write(card.title), run_time=resolved.write_run_time)
@@ -384,6 +430,15 @@ PREVIEW_VARIANTS: dict[str, DualColumnListsProps] = {
         title=None,
         left_title="Pros",
         right_title="Cons",
+        left_items=PREVIEW_PROPS.left_items,
+        right_items=PREVIEW_PROPS.right_items,
+    ),
+    "fullscreen_split": DualColumnListsProps(
+        title="Build vs Buy",
+        layout_mode="fullscreen_split",
+        left_title="Advantages",
+        right_title="Disadvantages",
+        background_style="none",
         left_items=PREVIEW_PROPS.left_items,
         right_items=PREVIEW_PROPS.right_items,
     ),
