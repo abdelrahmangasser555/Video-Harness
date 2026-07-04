@@ -90,6 +90,39 @@ def test_comparison_formatters() -> None:
     assert _format_rank(ParsedCellValue(raw="none", display="none"), {})[2] == "#64748B"
 
 
+def test_text_list_build() -> None:
+    from components.verified.animations.text_list import TextListProps, build_text_list, _format_line
+
+    card = build_text_list(
+        TextListProps(
+            title="Test",
+            items=[{"text": "One"}, {"text": "Two"}],
+            list_style="numbered",
+        )
+    )
+    assert len(card.item_mobjects) == 2
+    assert _format_line("Hi", 0, "numbered") == "1. Hi"
+    assert _format_line("Hi", 1, "bullet") == "• Hi"
+
+
+def test_graph_nodes_build() -> None:
+    from components.verified.animations.graph_nodes import GraphNodesProps, build_graph_nodes
+
+    card = build_graph_nodes(
+        GraphNodesProps(
+            root={
+                "text": "Root",
+                "children": [
+                    {"text": "A", "node_style": "text"},
+                    {"text": "B", "node_style": "text"},
+                ],
+            }
+        )
+    )
+    assert len(card.reveal_order) == 2
+    assert card.root.spec.text == "Root"
+
+
 def test_comparison_build() -> None:
     from components.verified.animations.comparison_list import (
         ComparisonListProps,
