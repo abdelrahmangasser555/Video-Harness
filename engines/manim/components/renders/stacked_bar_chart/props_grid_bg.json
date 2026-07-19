@@ -1,0 +1,53 @@
+{
+  "background_style": "grid",
+  "background_color": "#0F172A",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Cost Breakdown",
+  "categories": [
+    "Q1",
+    "Q2",
+    "Q3",
+    "Q4"
+  ],
+  "series": [
+    {
+      "name": "Labor",
+      "values": [
+        40,
+        42,
+        44,
+        46
+      ]
+    },
+    {
+      "name": "Infra",
+      "values": [
+        22,
+        24,
+        23,
+        25
+      ]
+    },
+    {
+      "name": "Other",
+      "values": [
+        10,
+        11,
+        12,
+        13
+      ]
+    }
+  ],
+  "colors": [],
+  "bar_width": 0.55,
+  "y_range": null,
+  "animation": {
+    "title_run_time": 0.55,
+    "axes_run_time": 0.7,
+    "draw_run_time": 1.6,
+    "lag_ratio": 0.1,
+    "hold_seconds": 0.9
+  }
+}

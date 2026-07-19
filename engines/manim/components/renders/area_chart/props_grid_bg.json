@@ -1,0 +1,39 @@
+{
+  "background_style": "grid",
+  "background_color": "#0F172A",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Session Volume",
+  "x_values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7
+  ],
+  "y_values": [
+    18,
+    24,
+    31,
+    29,
+    38,
+    44,
+    52
+  ],
+  "line_color": "#C4B5FD",
+  "area_color": "#A78BFA",
+  "area_opacity": 0.32,
+  "x_range": null,
+  "y_range": null,
+  "show_dots": true,
+  "animation": {
+    "title_run_time": 0.55,
+    "axes_run_time": 0.7,
+    "draw_run_time": 1.6,
+    "lag_ratio": 0.1,
+    "hold_seconds": 0.9
+  }
+}

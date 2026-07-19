@@ -194,15 +194,12 @@ def build_text_list(props: TextListProps | dict) -> TextListCard:
         number_label = _number_label(counters, item.level, resolved.list_style)
         line = make_list_line(
             item.text,
-            marker="•" if resolved.list_style == "bullet" else "",
+            marker="•",
             style=resolved.list_style,
             number_label=number_label,
             font_size=resolved.item_font_size,
             color=resolved.item_color,
         )
-        if item.level > 0:
-            indent = item.level * resolved.level_indent
-            line.shift(RIGHT * indent if align == "right" else LEFT * indent)
         rows.append(TextListRow(spec=item, mobject=line, number_label=number_label))
         row_mobjects.append(line)
 
@@ -211,6 +208,11 @@ def build_text_list(props: TextListProps | dict) -> TextListCard:
         if row_mobjects
         else VGroup()
     )
+
+    for row in rows:
+        if row.spec.level > 0:
+            indent = row.spec.level * resolved.level_indent
+            row.mobject.shift(LEFT * indent if align == "right" else RIGHT * indent)
 
     corner_title = _title_corner_position(title, resolved, align)
     if row_mobjects:
@@ -303,6 +305,7 @@ PREVIEW_VARIANTS: dict[str, TextListProps] = {
                     {"text": "Compose on edited video"},
                 ],
             },
+            {"text": "Ship the final video"},
         ],
     ),
     "plain": TextListProps(

@@ -1,0 +1,35 @@
+{
+  "background_style": "none",
+  "background_color": "#0F172A",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Monthly Active Users",
+  "x_values": [
+    1.0,
+    2.0,
+    3.0,
+    4.0,
+    5.0,
+    6.0
+  ],
+  "y_values": [
+    120.0,
+    145.0,
+    138.0,
+    172.0,
+    190.0,
+    215.0
+  ],
+  "line_color": "#38BDF8",
+  "x_range": null,
+  "y_range": null,
+  "show_dots": true,
+  "animation": {
+    "title_run_time": 0.55,
+    "axes_run_time": 0.7,
+    "draw_run_time": 1.6,
+    "lag_ratio": 0.1,
+    "hold_seconds": 0.9
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "background_style": "none",
+  "background_color": "#0F172A",
+  "grid_color": "#334155",
+  "dot_color": "#F472B6",
+  "dot_spacing": 0.45,
+  "title": "Height vs Weight Sample",
+  "points": [
+    {
+      "x": 1.2,
+      "y": 3.1
+    },
+    {
+      "x": 1.8,
+      "y": 4.0
+    },
+    {
+      "x": 2.4,
+      "y": 4.8
+    },
+    {
+      "x": 2.9,
+      "y": 5.6
+    },
+    {
+      "x": 3.5,
+      "y": 6.2
+    },
+    {
+      "x": 4.1,
+      "y": 7.0
+    },
+    {
+      "x": 4.8,
+      "y": 7.8
+    },
+    {
+      "x": 5.2,
+      "y": 8.1
+    }
+  ],
+  "dot_radius": 0.07,
+  "x_range": null,
+  "y_range": null,
+  "animation": {
+    "title_run_time": 0.55,
+    "axes_run_time": 0.7,
+    "draw_run_time": 1.6,
+    "lag_ratio": 0.1,
+    "hold_seconds": 0.9
+  }
+}

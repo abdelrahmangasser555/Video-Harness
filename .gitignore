@@ -101,3 +101,7 @@ engines/remotion/dist/
 assets/**/*
 !assets/**/
 !assets/**/*.json
+.next/
+*.log
+.cursor/
+.turbo/

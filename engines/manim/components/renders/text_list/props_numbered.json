@@ -19,6 +19,9 @@
           "text": "Compose on edited video"
         }
       ]
+    },
+    {
+      "text": "Ship the final video"
     }
   ],
   "list_style": "numbered",

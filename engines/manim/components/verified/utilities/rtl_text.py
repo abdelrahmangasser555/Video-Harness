@@ -88,10 +88,17 @@ def make_list_line(
     **kwargs: Any,
 ) -> Text | VGroup:
     """Build one list row; Arabic rows place the marker on the visual right."""
-    if style == "none" or not marker:
+    if style == "none":
         return make_text(body, font_size=font_size, color=color, font=font, **kwargs)
 
-    label = marker if style == "bullet" else number_label
+    if style == "numbered":
+        label = number_label
+    else:
+        label = marker or "•"
+
+    if not label:
+        return make_text(body, font_size=font_size, color=color, font=font, **kwargs)
+
     if not contains_arabic(body):
         prefix = f"{label} " if label else ""
         return make_text(f"{prefix}{body}", font_size=font_size, color=color, font=font, **kwargs)

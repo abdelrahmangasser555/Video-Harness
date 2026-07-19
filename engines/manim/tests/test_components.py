@@ -141,6 +141,33 @@ def test_text_list_nested() -> None:
     )
     assert len(card.rows) == 2
     assert card.rows[1].number_label == "1.1."
+    assert "1.1." in card.rows[1].mobject.text
+
+
+def test_text_list_nested_indent() -> None:
+    from components.verified.animations.text_list import TextListProps, build_text_list
+
+    card = build_text_list(
+        TextListProps(
+            items=[
+                {"text": "Root"},
+                {
+                    "text": "Branch",
+                    "children": [
+                        {"text": "Child A"},
+                        {"text": "Child B"},
+                    ],
+                },
+            ],
+            list_style="numbered",
+            list_align="left",
+        )
+    )
+    root_x = card.rows[0].mobject.get_left()[0]
+    child_x = card.rows[2].mobject.get_left()[0]
+    assert child_x > root_x
+    assert card.rows[2].number_label == "2.1."
+    assert card.rows[3].number_label == "2.2."
 
 
 def test_graph_nodes_build() -> None:
@@ -180,3 +207,23 @@ def test_comparison_build() -> None:
         )
     )
     assert len(card.rows) == 1
+
+
+def test_statistics_components_build() -> None:
+    from components.verified.statistics.area_chart import AreaChartProps, build_area_chart
+    from components.verified.statistics.bar_chart import BarChartProps, build_bar_chart
+    from components.verified.statistics.combo_chart import ComboChartProps, build_combo_chart
+    from components.verified.statistics.histogram import HistogramProps, build_histogram
+    from components.verified.statistics.line_chart import LineChartProps, build_line_chart
+    from components.verified.statistics.pie_chart import PieChartProps, build_pie_chart
+    from components.verified.statistics.scatter_plot import ScatterPlotProps, build_scatter_plot
+    from components.verified.statistics.stacked_bar_chart import StackedBarChartProps, build_stacked_bar_chart
+
+    assert len(build_bar_chart(BarChartProps()).bars) == 4
+    assert len(build_line_chart(LineChartProps()).dots) == 6
+    assert build_area_chart(AreaChartProps()).area is not None
+    assert len(build_pie_chart(PieChartProps()).sectors) == 4
+    assert len(build_scatter_plot(ScatterPlotProps()).dots) == 8
+    assert len(build_histogram(HistogramProps()).bars) == 5
+    assert len(build_stacked_bar_chart(StackedBarChartProps()).stacks) == 4
+    assert len(build_combo_chart(ComboChartProps()).bars) == 6

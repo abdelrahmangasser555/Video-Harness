@@ -1,0 +1,40 @@
+{
+  "background_style": "grid",
+  "background_color": "#0F172A",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Units Sold vs Margin",
+  "categories": [
+    "W1",
+    "W2",
+    "W3",
+    "W4",
+    "W5"
+  ],
+  "bar_values": [
+    120,
+    138,
+    131,
+    155,
+    162
+  ],
+  "line_values": [
+    18,
+    19,
+    17,
+    21,
+    22
+  ],
+  "bar_color": "#22C55E",
+  "line_color": "#F472B6",
+  "y_range": null,
+  "bar_width": 0.52,
+  "animation": {
+    "title_run_time": 0.55,
+    "axes_run_time": 0.7,
+    "draw_run_time": 1.6,
+    "lag_ratio": 0.1,
+    "hold_seconds": 0.9
+  }
+}

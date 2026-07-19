@@ -1,0 +1,53 @@
+{
+  "background_style": "none",
+  "background_color": "#0F172A",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Revenue by Segment",
+  "categories": [
+    "2021",
+    "2022",
+    "2023",
+    "2024"
+  ],
+  "series": [
+    {
+      "name": "Product",
+      "values": [
+        32,
+        38,
+        41,
+        45
+      ]
+    },
+    {
+      "name": "Services",
+      "values": [
+        18,
+        22,
+        24,
+        28
+      ]
+    },
+    {
+      "name": "Support",
+      "values": [
+        8,
+        9,
+        10,
+        11
+      ]
+    }
+  ],
+  "colors": [],
+  "bar_width": 0.55,
+  "y_range": null,
+  "animation": {
+    "title_run_time": 0.55,
+    "axes_run_time": 0.7,
+    "draw_run_time": 1.6,
+    "lag_ratio": 0.1,
+    "hold_seconds": 0.9
+  }
+}

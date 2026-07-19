@@ -1,0 +1,31 @@
+{
+  "background_style": "grid",
+  "background_color": "#0F172A",
+  "grid_color": "#334155",
+  "dot_color": "#475569",
+  "dot_spacing": 0.45,
+  "title": "Team Performance",
+  "categories": [
+    "Design",
+    "Engineering",
+    "Marketing",
+    "Sales"
+  ],
+  "values": [
+    68,
+    84,
+    55,
+    91
+  ],
+  "colors": [],
+  "y_range": null,
+  "bar_width": 0.55,
+  "show_value_labels": true,
+  "animation": {
+    "title_run_time": 0.55,
+    "axes_run_time": 0.7,
+    "draw_run_time": 1.6,
+    "lag_ratio": 0.1,
+    "hold_seconds": 0.9
+  }
+}
